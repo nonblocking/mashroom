@@ -130,15 +130,7 @@ For Mashroom v2 documentation see https://www.mashroom-server.com/documentation/
 
 [https://medium.com/mashroom-server](https://medium.com/mashroom-server)
 
-# Youtube Channel
-
-[https://www.youtube.com/@mashroomserver](https://www.youtube.com/@mashroomserver)
-
 # Development Resources
-
-## Templates
-
-**Coming soon**
 
 ## Plugin Examples
 

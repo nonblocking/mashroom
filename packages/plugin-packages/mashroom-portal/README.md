@@ -1327,8 +1327,12 @@ export interface MashroomPortalAppEnhancementPlugin {
 
 ### portal-app-config
 
-This plugin type allows it to adapt the Portal App configuration, in particular it can dynamically set the Import Map and
-intercept the backend communication.
+This plugin types allows it to configure a registered *Portal App*, in particular:
+
+ * Add security headers to backend request (via proxy)
+ * Rewrite backend URLs
+ * Determine role permissions based on some external security system
+ * Rewrite Import Maps
 
 To register a new portal-app-config plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
 

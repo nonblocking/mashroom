@@ -2,6 +2,7 @@
     "compilerOptions": {
         "target": "ESNext",
         "module": "NodeNext",
+        "moduleResolution": "bundler",
         "strict": true,
         "allowImportingTsExtensions": true
     }
