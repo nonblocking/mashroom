@@ -501,14 +501,14 @@ describe('MashroomPluginManager', () => {
 
         pluginManager.registerPluginLoader('web-app', mockPluginLoader);
         let lowPriorityDefinitionBuilderCalled = false;
-        pluginManager.registerPluginDefinitionBuilder(10, /* dummy */ {
+        pluginManager.registerPluginDefinitionBuilder(11, /* dummy */ {
             name: 'dummx',
             async buildDefinition(url: URL) {
                 lowPriorityDefinitionBuilderCalled = true;
                 return null;
             }
         });
-        pluginManager.registerPluginDefinitionBuilder(11, testPackageJsonDefinitionBuilder1);
+        pluginManager.registerPluginDefinitionBuilder(10, testPackageJsonDefinitionBuilder1);
         pluginManager.registerPluginScanner(mockScanner);
 
         // Start

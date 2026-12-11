@@ -363,7 +363,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
 
     private async _buildPackageDefinition(url: URL, scannerHints: MashroomPluginScannerHints): Promise<InternalPluginPackageDefinitionAndMeta | null> {
         const sortedBuilders = this._pluginDefinitionBuilders
-            .sort((a, b) => b.order - a.order)
+            .sort((a, b) => a.order - b.order)
             .map((b) => b.definitionBuilder);
         const errors: Array<string> = [];
         for (let builder of sortedBuilders) {
