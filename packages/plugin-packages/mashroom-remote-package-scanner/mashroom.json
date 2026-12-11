@@ -10,7 +10,6 @@
                 "Mashroom Storage Services"
             ],
             "defaultConfig": {
-                "priority": 100,
                 "remotePackageUrls": "./remotePackageUrls.json"
             }
         },

@@ -7,7 +7,6 @@
             "type": "plugin-package-scanner",
             "bootstrap": "./dist/scanner/mashroom-bootstrap-plugin-package-scanner.js",
             "defaultConfig": {
-                "priority": 50,
                 "namespaceLabelSelector": ["microfrontends=true"],
                 "namespaces": null,
                 "serviceLabelSelector": ["microfrontends=true"],
