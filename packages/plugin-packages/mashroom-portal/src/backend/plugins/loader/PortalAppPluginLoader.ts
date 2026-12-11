@@ -58,7 +58,7 @@ export default class PortalAppPluginLoader implements MashroomPluginLoader {
             throw new PluginConfigurationError(`Invalid configuration of plugin ${plugin.name}: No resources defined`);
         }
 
-        if (resourcesDef.moduleSystem && !['node' ,'ESM', 'SystemJS'].includes(resourcesDef.moduleSystem)) {
+        if (resourcesDef.moduleSystem && !['none' ,'ESM', 'SystemJS'].includes(resourcesDef.moduleSystem)) {
             throw new PluginConfigurationError(`Invalid configuration of plugin ${plugin.name}: Invalid moduleSystem: ${resourcesDef.moduleSystem}`);
         }
         if (resourcesDef.importMap && resourcesDef.moduleSystem !== 'SystemJS') {
