@@ -49,7 +49,7 @@ The *remotePackageUrls* config file contains just a list of URLs:
 
 ```json
 {
-    "$schema": "https://www.mashroom-server.com/schemas/mashroom-remove-package-scanner.json",
+    "$schema": "https://www.mashroom-server.com/schemas/mashroom-remote-package-scanner.json",
     "remotePackageUrls": [
         "http://demo-remote-app.mashroom-server.com"
     ]

@@ -29,18 +29,18 @@ You can override the default config in your Mashroom server config like this:
 {
   "plugins": {
       "Mashroom Remote Package Scanner Kubernetes": {
-          "k8sNamespacesLabelSelector": ["microfrontends=true"],
-          "k8sNamespaces": null,
-          "k8sServiceLabelSelector": ["microfrontends=true"],
+          "namespaceLabelSelector": ["microfrontends=true"],
+          "namespaces": null,
+          "serviceLabelSelector": ["microfrontends=true"],
           "serviceNameFilter": ".*"
         }
     }
 }
 ```
 
-* _k8sNamespacesLabelSelector_: Label selector(s) for namespaces, can be a single string or an array, can also be null (Default: microfrontends=true)
-* _k8sNamespaces_: A distinct list of Kubernetes namespaces to check, can be null if _k8sNamespacesLabelSelector_ is set (Default: null)
-* _k8sServiceLabelSelector_: Label selector(s) for services, can be a single string or an array, can be null (Default: microfrontends=true)
+* _namespaceLabelSelector_: Label selector(s) for namespaces, can be a single string or an array, can also be null (Default: microfrontends=true)
+* _namespaces_: A distinct list of Kubernetes namespaces to check, can be null if _k8sNamespacesLabelSelector_ is set (Default: null)
+* _serviceLabelSelector_: Label selector(s) for services, can be a single string or an array, can be null (Default: microfrontends=true)
 * _serviceNameFilter_: A regular expression for services that should be checked (case-insensitive). (Default: ".*")
 
 **A more complex example**
@@ -51,8 +51,8 @@ Select all services with the label *microfrontend=true* and not label *channel=a
 {
   "plugins": {
       "Mashroom Portal Remote App Kubernetes Background Job": {
-          "k8sNamespacesLabelSelector": ["environment=development,tier=frontend"],
-          "k8sServiceLabelSelector": ["microfrontend=true,channel!=alpha"]
+          "namespaceLabelSelector": ["environment=development,tier=frontend"],
+          "serviceLabelSelector": ["microfrontend=true,channel!=alpha"]
         }
     }
 }
