@@ -1126,6 +1126,10 @@
                         "path": {
                             "$ref": "#/definitions/PackagerRelativeOrSystemPath",
                             "description": "The directory where the session files will be stored (Default: ./data/sessions)"
+                        },
+                        "ttl": {
+                            "type": "number",
+                            "description": "TTL in seconds (Default: 7200 - 2h)"
                         }
                     },
                     "description": "The config object will be passed to https://github.com/valery-barysok/session-file-store"
@@ -1144,7 +1148,7 @@
                         },
                         "ttl": {
                             "type": "number",
-                            "description": "TTL in seconds (Default: 86400 - one day)"
+                            "description": "TTL in seconds (Default: 7200 - 2h)"
                         },
                         "autoRemove": {
                             "type": "string",
@@ -1183,7 +1187,7 @@
                         },
                         "ttl": {
                             "type": "number",
-                            "description": "TTL in seconds (Default: 86400 - one day)"
+                            "description": "TTL in seconds (Default: 7200 - 2h)"
                         }
                     },
                     "additionalProperties": false

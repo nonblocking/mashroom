@@ -268,6 +268,11 @@ A full config with all optional properties would look like this:
                 "type": "portal-app2",
                 "clientBootstrap": "startMyMicrofrontend",
                 "resources": {
+                    "moduleSystem": "none",
+                    // "importMap": {
+                    //    "imports": {
+                    //    }
+                    //},
                     "js": [
                         "bundle.js"
                     ],
@@ -333,6 +338,8 @@ A full config with all optional properties would look like this:
 
  * _clientBootstrap_: The global function exposed on the client side to launch the App (see below for an example)
  * _resources_: JavaScript and CSS resources that must be loaded before the bootstrap method is invoked. All resource paths are relative to *resourcesRoot*.
+   If the JS resource are bundled as modules *moduleSystem* needs to be set to *ESM* or *SystemJS* respectively.
+   If *moduleSystem* is *SystemJS* you can also define an *importMap* for shared libraries.
  * _sharedResources_: Optional. Same as _resources_ but a shared resource with a given name is only loaded once, even if multiple Portal Apps declare it.
     This is useful if apps want to share vendor libraries or styles or such.
     Here you can find a demo how to use the *Webpack* *DllPlugin* together with this feature: [Mashroom Demo Shared DLL](https://github.com/nonblocking/mashroom-demo-shared-dll)
@@ -398,13 +405,22 @@ const bootstrap: MashroomPortalAppPluginBootstrapFunction = (element, portalAppS
         willBeRemoved: () => {
             root.unmount();
         },
-        updateAppConfig: (appConfig) => {
-            // Implement if dynamic app config should be possible
-        }
     };
 };
 
 global.startMyMicrofrontend = bootstrap;
+
+// If bundled as ES/SystemJS modules, you could also do either:
+/*
+    export const startMyMicrofrontend = bootstrap;
+ */
+// or:
+/*
+    export default {
+        startMyMicrofrontend: bootstrap,
+    };
+ */
+
 ```
 
 And for an Angular app:
@@ -1311,7 +1327,8 @@ export interface MashroomPortalAppEnhancementPlugin {
 
 ### portal-app-config
 
-This plugin type allows it to adapt the Portal App configuration in particular how the communication with its backends.
+This plugin type allows it to adapt the Portal App configuration, in particular it can dynamically set the Import Map and
+intercept the backend communication.
 
 To register a new portal-app-config plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
 

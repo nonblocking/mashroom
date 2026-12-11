@@ -40,7 +40,7 @@ And to change the default config of this plugin, add:
               "clusterOptions": null
           },
           "prefix": "mashroom:sess:"
-          "ttl": 86400
+          "ttl": 7200
       }
   }
 }
@@ -49,7 +49,7 @@ And to change the default config of this plugin, add:
  * *client*: Options for the Redis client. *redisOptions* are just to the *Redis* constructor of [ioredis](https://github.com/luin/ioredis
    Checkout out the [ioredis](https://github.com/luin/ioredis) documentation for all available options.
  * *prefix*: The key prefix. Appends to whatever prefix you may have set on the client itself. (Default: mashroom:sess:)
- * *ttl*: TTL in seconds (Default: 86400 - one day)
+ * *ttl*: TTL in seconds (Default: 7200 - 2h)
 
 > [!NOTE]
 > Don't set *client.redisOptions.keyPrefix* because otherwise the session metrics will not work properly.

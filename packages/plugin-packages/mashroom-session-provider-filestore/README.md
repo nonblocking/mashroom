@@ -28,11 +28,15 @@ And to change the default config of this plugin, add:
 {
   "plugins": {
         "Mashroom Session Filestore Provider": {
-            "path": "../../data/sessions"
+            "path": "../../data/sessions",
+            "ttl": 7200
         }
     }
 }
 ```
+
+ * *path*: The folder where the session should be stored (must be shared amongst instances)
+ * *ttl*: TTL in seconds (Default: 7200 - 2h)
 
 > [!NOTE]
 > The base for relative paths is the Mashroom Server config file.

@@ -50,7 +50,7 @@ And to change the default config of this plugin, add:
 
  * *client*: Options to construct the client. *connectionOptions* are passed to the [mongodb driver](https://github.com/mongodb/node-mongodb-native).
  * *collectionName*: Mongo collection to store sessions (Default: mashroom-sessions)
- * *ttl*: TTL in seconds (Default: 86400 - one day)
+ * *ttl*: TTL in seconds (Default: 7200 - 2h)
  * *autoRemove*: Session remove strategy (Default: native)
  * *autoRemoveInterval*: Remove interval in seconds if *autoRemove* is interval (Default: 10)
  * *touchAfter*: Interval in seconds between session updates (Default: 0)

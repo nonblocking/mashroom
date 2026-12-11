@@ -818,6 +818,10 @@ export interface Plugins {
      * The directory where the session files will be stored (Default: ./data/sessions)
      */
     path?: string;
+    /**
+     * TTL in seconds (Default: 7200 - 2h)
+     */
+    ttl?: number;
   };
   /**
    * All config options are passed to the connect-mongodb-session
@@ -829,7 +833,7 @@ export interface Plugins {
      */
     collectionName?: string;
     /**
-     * TTL in seconds (Default: 86400 - one day)
+     * TTL in seconds (Default: 7200 - 2h)
      */
     ttl?: number;
     /**
@@ -856,7 +860,7 @@ export interface Plugins {
      */
     prefix?: string;
     /**
-     * TTL in seconds (Default: 86400 - one day)
+     * TTL in seconds (Default: 7200 - 2h)
      */
     ttl?: number;
   };

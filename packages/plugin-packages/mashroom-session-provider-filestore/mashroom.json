@@ -7,7 +7,8 @@
             "type": "session-store-provider",
             "bootstrap": "./dist/mashroom-bootstrap.js",
             "defaultConfig": {
-                "path": "./data/sessions"
+                "path": "./data/sessions",
+                "ttl": 7200
             }
         }
     ]

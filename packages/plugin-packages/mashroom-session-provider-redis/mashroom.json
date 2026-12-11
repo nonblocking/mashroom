@@ -19,7 +19,7 @@
                     "clusterOptions": null
                 },
                 "prefix": "mashroom:sess:",
-                "ttl": 86400
+                "ttl": 7200
             }
         }
     ]

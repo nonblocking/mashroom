@@ -3,6 +3,8 @@
 
 ## [unreleased]
 
+ * Reduced the default TTL of all session storage providers to 2h (determines how long session can live)
+
 ## 3.0.0-alpha.2 (November 13, 2026)
 
  * LDAP Security Provider: Fixed escaping of special characters in group search filters (if the DN contained characters like "(", ")" or "*")
