@@ -7,7 +7,7 @@
             "type": "plugin-package-definition-builder",
             "bootstrap": "./dist/def-builder/mashroom-bootstrap-package-definition-builder.js",
             "defaultConfig": {
-                "order": 10
+                "order": 10000
             }
         },
         {
