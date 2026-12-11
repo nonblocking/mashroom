@@ -22,4 +22,4 @@ You can override the default config in your server config file like this:
 ```
 
 * _robots.txt_: The path to the robots.txt file. Can be relative to the server config file or absolute.
-  If not provided, the default config denies the access to all search engines.
+  If not provided, the default config denies access to all search engines.

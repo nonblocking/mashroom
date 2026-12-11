@@ -10,7 +10,7 @@ It comes with the following mechanisms:
  * A new *Security Provider* plugin type that does the actual authentication and can be used to obtain the user roles
  * An access control list (ACL) based on a JSON file that can be used to protect paths and HTTP methods based on roles or IP addresses
  * A middleware that checks for every request the ACL and if authentication and specific roles are required.
-   If authentication is required and no user present it triggers an authentication (via *Security Provider*).
+   If authentication is required and no user is present it triggers an authentication (via *Security Provider*).
  * A shared service to programmatically restrict the access to resources such as Pages or Apps (used by the *Mashroom Portal*)
 
 ## Usage
@@ -199,7 +199,7 @@ export interface MashroomSecurityService {
     addRoleDefinition(request: Request, roleDefinition: MashroomSecurityRoleDefinition): Promise<void>;
 
     /**
-     * Get all known roles. Returns all roles added with addRoleDefinition() or implicitly added bei updateResourcePermission().
+     * Get all known roles. Returns all roles added with addRoleDefinition() or implicitly added by updateResourcePermission().
      */
     getExistingRoles(request: Request): Promise<Array<MashroomSecurityRoleDefinition>>;
 

@@ -17,7 +17,7 @@ Predefined users: john/john, admin/admin
 
 ## Stop
 
-    <CTRL+C
+    <CTRL+C>
     docker-compose down
 
 ## Test External Messaging with Redis
@@ -29,7 +29,7 @@ Send a message from the Portal to an external system:
 
 * In RedisInsight subscribe to messages
 * In the Mashroom Portal add the *Demo Remote Messaging App* to a page and send a message to *external1/foo*
-* You should see the message in RedisInsight to external1/foo
+* You should see the message on channel external1/foo in RedisInsight
 
 Send a message from an external system to the Portal:
 

@@ -27,7 +27,7 @@ And configure this plugin like this in the server config file:
 ```json
 {
   "plugins": {
-        "Mashroom Messaging External Provider MQTT": {
+        "Mashroom Messaging External Provider AMQP": {
               "internalRoutingKey": "mashroom",
               "brokerTopicExchangePrefix": "/topic/",
               "brokerTopicMatchAny": "#",
@@ -41,10 +41,10 @@ And configure this plugin like this in the server config file:
 ```
 
  * _internalRoutingKey_: The base routing key the server should use for internal messages. E.g., if the value is *mashroom.test*
-    all messages published internally are prefixed with *mashroom.test* before published to the broker and at the same time
+    all messages published internally are prefixed with *mashroom.test* before being published to the broker and at the same time
     this provider listens to *mashroom.test.#* for messages (Default: mashroom)
  * _brokerTopicExchangePrefix_: The prefix for the topic exchange (default: /topic/ (RabbitMQ))
- * _brokerTopicMatchAny_: The wildcard for match any words (default: # (RabbitMQ))
+ * _brokerTopicMatchAny_: The wildcard for matching any words (default: # (RabbitMQ))
  * _brokerHost_: AMQP broker host (Default: localhost)
  * _brokerPort_: AMQP broker port (Default: 5672)
  * _brokerUsername_: AMQP broker username (optional)

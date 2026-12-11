@@ -3,7 +3,7 @@
 
 A test server which runs in dev mode and requires a bunch of external services:
 
- * [OpenLDAP](https://www.openldap.org/) for security (via OpenID Connect)
+ * [OpenLDAP](https://www.openldap.org/) for security (via LDAP)
  * [RabbitMQ](https://www.rabbitmq.com/) as an external messaging provider (via AMQP)
 
 ## Start
@@ -17,7 +17,7 @@ Predefined users: john/john, admin/admin
 
 ## Stop
 
-    <CTRL+C
+    <CTRL+C>
     docker-compose down
 
 ## Administration
@@ -32,7 +32,7 @@ To publish and subscribe messages, you can use the RabbitMQ Admin Ui: http://loc
 
 Send a message from the Portal to an external system:
 
- * In the Rabbit MQ Admin UI got to *Queues and Streams*
+ * In the Rabbit MQ Admin UI go to *Queues and Streams*
  * Create a new Queue with an arbitrary name
  * Click on the new queue and go to *Add binding to this queue*
  * Enter *From Exchange*: *amq.topic* and *Routing key*: *external1.#* and click *Bind*
@@ -44,6 +44,6 @@ Send a message from an external system to the Portal:
 
  * In the Mashroom Portal add the *Demo Remote Messaging App*
  * In the RabbitMQ Admin UI go to *Exchange* -> *amq.topic*
- * Go to *Publish message* and enter *mashroom.user.<portal-user>.test* as a routing key and payload that is valid JSON
+ * Go to *Publish message* and enter *mashroom.user.<portal-user>.test* as a routing key and a payload that is valid JSON
    (or to routing key mashroom.global-notifications)
  * You should see the message in the *Demo Remote Messaging App*

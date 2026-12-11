@@ -29,9 +29,8 @@ And configure this plugin like this in the server config file:
         "Mashroom Storage MongoDB Provider": {
             "uri": "mongodb://user:xxxxx@localhost:27017/mashroom_storage_db",
             "connectionOptions": {
-                "poolSize": 5,
-                "useUnifiedTopology": true,
-                "useNewUrlParser": true
+                "minPoolSize": 5,
+                "serverSelectionTimeoutMS": 3000
             }
         }
     }
@@ -40,4 +39,4 @@ And configure this plugin like this in the server config file:
 
  * _uri_: A MongoDB connection string (see [MongoDB documentation](https://docs.mongodb.com/manual/reference/connection-string)).
    **Must** contain the database to use.
- * _connectionOptions_: The MongoDB connection options (see [MongoDB documentation](https://mongodb.github.io/node-mongodb-native/2.2/reference/connecting/connection-settings)).
+ * _connectionOptions_: The MongoDB connection options (see [MongoDB documentation](https://www.mongodb.com/docs/drivers/node/current/connect/connection-options/)).

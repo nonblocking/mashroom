@@ -24,7 +24,6 @@ You can override the default config in your server config file like this:
                 "crossOriginResourcePolicy": {
                     "policy": "same-site"
                 },
-                "expectCt": false,
                 "referrerPolicy": false,
                 "hsts": {
                     "maxAge": 31536000
@@ -48,7 +47,7 @@ You can override the default config in your server config file like this:
 }
 ```
 
-* _helmet_: The configuration will directly be passed to _Helmet_ middelware. Check out the [Helmet Documentation](https://helmetjs.github.io/docs/)
+* _helmet_: The configuration will directly be passed to the _Helmet_ middleware. Check out the [Helmet Documentation](https://helmetjs.github.io/docs/)
 for available options.
 
 > [!WARNING]

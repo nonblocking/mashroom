@@ -53,15 +53,15 @@ You can override the default config in your server config file like this:
 ```
 
  * _externalProvider_: A plugin that connects to an external messaging system. Allows receiving messages from other systems
-    and to sending messages "out" (Default: null)
+    and sending messages "out" (Default: null)
  * _externalTopics_: A list of topic roots that should be considered as external. E.g., if the list contains _other-system_
     topics published to _other-system/foo_ or _other-system/bar_ would be sent via _externalProvider_. (Default: [])
  * _userPrivateBaseTopic_: The base for private user topics. If the prefix is _something/user_ the user _john_ would only be able
-    to subscribe to _user/john/something_ and not to _something/user/thomas/weather-update_ (Default: user).
+    to subscribe to _something/user/john/something_ and not to _something/user/thomas/weather-update_ (Default: user).
  * _enableWebSockets_: Enable WebSocket support when _mashroom-websocket_ is present (Default: true)
  * _topicACL_: Access control list to restrict the use of certain topic patterns to specific roles (Default: ./topicACL.json)
 
-With a config like that you can place a file _topic_acl.json_ in your server config with a content like this:
+With a config like that you can place a file _topicACL.json_ in your server config with a content like this:
 
 ```json
 {
@@ -70,7 +70,7 @@ With a config like that you can place a file _topic_acl.json_ in your server con
         "allow": ["Role1"]
     },
     "foo/bar/#": {
-        "allow": "any"
+        "allow": "any",
         "deny": ["NotSoTrustedRole"]
     }
 }
@@ -112,7 +112,7 @@ The messageId should be unique. You will get a response message like this when t
 }
 ```
 
-Otherwise a error message like this:
+Otherwise an error message like this:
 
 ```
 {
@@ -203,7 +203,7 @@ export interface MashroomMessagingService {
 
     /**
      * The connect path to send publish or subscribe via WebSocket.
-     * Only available if enableWebSockets is true and mashroom-websocket is preset.
+     * Only available if enableWebSockets is true and mashroom-websocket is present.
      */
     getWebSocketConnectPath(req: Request): string | null | undefined;
 }
@@ -267,7 +267,7 @@ export interface MashroomMessagingExternalProvider {
      *
      * The passed topic must be prefixed with the topic the provider is listening to.
      * E.g. if the passed topic is foo/bar and the provider is listening to mashroom/# the message must be
-     * sent to mashroom/foo/bars.
+     * sent to mashroom/foo/bar.
      *
      * The message will be a JSON object.
      */

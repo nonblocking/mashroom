@@ -113,7 +113,7 @@ export interface MashroomMessagingExternalProvider {
      *
      * The passed topic must be prefixed with the topic the provider is listening to.
      * E.g. if the passed topic is foo/bar and the provider is listening to mashroom/# the message must be
-     * sent to mashroom/foo/bars.
+     * sent to mashroom/foo/bar.
      *
      * The message will be a JSON object.
      */

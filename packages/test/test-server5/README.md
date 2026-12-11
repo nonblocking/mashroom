@@ -18,7 +18,7 @@ Predefined users: john/john, admin/admin
 
 ## Stop
 
-    <CTRL+C
+    <CTRL+C>
     docker-compose down
 
 ## Linux Hint

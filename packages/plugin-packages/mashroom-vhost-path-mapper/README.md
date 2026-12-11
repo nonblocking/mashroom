@@ -20,7 +20,7 @@ To map, for example, a portal site to *www.my-company.com/web* configure the rev
 
     www.my-company.com/web -> <portal-host>:<portal-port>/
 
-and the plugin is like this:
+and the plugin like this:
 
 ```json
 {

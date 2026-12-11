@@ -13,7 +13,7 @@ After placing *Mashroom Portal Tabify App* on a page, use the *Portal Admin Tool
 
  * _addCloseButtons_: Defines if a close button is added to remove a Microfrontend displayed as a tab
  * _appNameTitleMapping_: A map to override the displayed title in the tab (Microfrontend/Portal App Name -> Title to display)
- * _fixedTabTitles_: A list of fixed tab titles per position (null means not fixed). E.g.: [null, 'the second tag']
+ * _fixedTabTitles_: A list of fixed tab titles per position (null means not fixed). E.g.: [null, 'the second tab']
 
 **Updates via MessageBus**
 
@@ -26,7 +26,7 @@ Available topics:
  * tabify-add-app-id-title-mapping
  * tabify-focus-app
 
-_tabify-add-plugin-name-title-mapping_ expect a message like this:
+_tabify-add-plugin-name-title-mapping_ expects a message like this:
 
 ```
 {
@@ -35,7 +35,7 @@ _tabify-add-plugin-name-title-mapping_ expect a message like this:
 }
 ```
 
-_tabify-add-app-id-title-mapping_ expect a message like this:
+_tabify-add-app-id-title-mapping_ expects a message like this:
 
 ```
 {

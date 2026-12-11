@@ -56,4 +56,5 @@ The *remotePackageUrls* config file contains just a list of URLs:
 }
 ```
 
-> [!NOTE] Only HTTP(S) URLs are supported.
+> [!NOTE]
+> Only HTTP(S) URLs are supported.

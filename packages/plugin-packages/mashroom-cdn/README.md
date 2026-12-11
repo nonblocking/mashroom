@@ -50,7 +50,7 @@ You can override the default config in your server config file like this:
 
 ### MashroomCDNService
 
-The CDN service is accessible through _pluginContext.services.cdn.cacheControl_
+The CDN service is accessible through _pluginContext.services.cdn.service_
 
 **Interface:**
 

@@ -6,7 +6,7 @@ Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend
 This is a simple Microfrontend that demonstrates how the [Mashroom Portal](../mashroom-portal) proxy can be used to connect to a
 REST API that cannot be reached directly by the client.
 
-It fetches data *rocketlaunch.live*, but connects through the Portal. So the actual endpoint will not be visible
+It fetches data from *rocketlaunch.live*, but connects through the Portal. So the actual endpoint will not be visible
 in the browser.
 
 ## Usage

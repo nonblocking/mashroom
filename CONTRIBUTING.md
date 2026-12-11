@@ -5,7 +5,7 @@ If you are interested in making *Mashroom Server* better, you can submit a pull 
 
 To set up a development environment, Node.js >= 22 is required.
 
-After cloning the repository run
+After cloning the repository, run
 
     npm run setup
 
@@ -16,4 +16,4 @@ And check out one of the test servers in *packages/test* as a starting point:
     cd packages/test/test-server1
     npm start
 
-The test server will be available at http://localhost:5050
+The test server will be available at http://localhost:5050.

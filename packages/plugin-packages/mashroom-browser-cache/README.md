@@ -17,7 +17,7 @@ import type {MashroomCacheControlService} from '@mashroom/mashroom-browser-cache
 export default async (req: Request, res: Response) => {
 
     const cacheControlService: MashroomCacheControlService = req.pluginContext.services.browserCache.cacheControl;
-    await cacheControlService.addCacheControlHeader('ONLY_FOR_ANONYMOUS_USERS', req, res);
+    cacheControlService.addCacheControlHeader('ONLY_FOR_ANONYMOUS_USERS', req, res);
 
     // ..
 };
@@ -28,7 +28,7 @@ You can override the default config in your server config file like this:
 ```json
 {
   "plugins": {
-        "Mashroom Cache Control Services": {
+        "Mashroom Browser Cache Services": {
             "disabled": false,
             "maxAgeSec": 31536000
         }
@@ -36,7 +36,7 @@ You can override the default config in your server config file like this:
 }
 ```
  * _disabled_: Disable browser caching (default: false)
- * _maxAgeSec_: Max age in seconds (default: 31536000 (30d))
+ * _maxAgeSec_: Max age in seconds (default: 31536000 (1 year))
 
 ## Provided Services
 

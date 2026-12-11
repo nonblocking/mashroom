@@ -12,7 +12,7 @@
             ],
             "defaultConfig": {
                 "loginPage": "/login",
-                "serverUrl": "ldap://my-ldap-server:636",
+                "serverUrl": "ldap://my-ldap-server:389",
                 "ldapConnectTimeout": 3000,
                 "ldapTimeout": 5000,
                 "tlsOptions": null,

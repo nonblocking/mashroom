@@ -53,10 +53,10 @@ You can override the default config in your Mashroom Server config file like thi
  * _memoryCache_: Use the memory cache to improve the performance. Requires *@mashroom/mashroom-memory-cache* to be installed.
      * _enabled_: Enable cache (of all) collections. The preferred way is to set this to false and enable caching per collection (Default: false)
      * _ttlSec_: The default TTL in seconds. Can be overwritten per collection (Default: 120)
-     + _invalidateOnUpdate_: Clear the cache for the whole collection if an entry gets updated (Default: true).
+     * _invalidateOnUpdate_: Clear the cache for the whole collection if an entry gets updated (Default: true).
        This might be an expensive operation on some memory cache implementations (e.g., based on Redis). So use this only
        if updates don't happen frequently.
-     * _collections_: A map of collections specific settings. You can overwrite here _enabled_, _ttlSec_ and _invalidateOnUpdate_.
+     * _collections_: A map of collection-specific settings. You can overwrite here _enabled_, _ttlSec_ and _invalidateOnUpdate_.
 
 ## Provided Services
 
@@ -71,7 +71,7 @@ export interface MashroomStorageService {
     /**
      * Get (or create) the MashroomStorageCollection with given name.
      */
-    getCollection<T extends StorageRecord>(name: string): Promise<MashroomStorageCollection<T>>;
+    getCollection<T extends MashroomStorageRecord>(name: string): Promise<MashroomStorageCollection<T>>;
 }
 
 export interface MashroomStorageCollection<T extends MashroomStorageRecord> {
@@ -121,7 +121,7 @@ export interface MashroomStorageCollection<T extends MashroomStorageRecord> {
 
 ### storage-provider
 
-This plugin type adds a a new storage implementation that can be used by this plugin.
+This plugin type adds a new storage implementation that can be used by this plugin.
 
 To register a new storage-provider plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
 
@@ -162,7 +162,7 @@ export interface MashroomStorage {
     /**
      * Get (or create) the MashroomStorageCollection with given name.
      */
-    getCollection<T extends StorageRecord>(
+    getCollection<T extends MashroomStorageRecord>(
         name: string,
     ): Promise<MashroomStorageCollection<T>>;
 }

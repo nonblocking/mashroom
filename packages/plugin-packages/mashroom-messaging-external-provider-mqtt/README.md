@@ -3,7 +3,7 @@
 
 Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend Integration Platform**.
 
-This plugin allows using a MQTT server as an external provider for the [mashroom-messaging](../mashroom-messaging) plugin.
+This plugin allows using an MQTT server as an external provider for the [mashroom-messaging](../mashroom-messaging) plugin.
 This enables cluster support for server side messaging and also allows communication with third party systems.
 
 ## Usage
@@ -41,7 +41,7 @@ And configure this plugin like this in the server config file:
 ```
 
  * _internalTopic_: The base topic the server should use for internal messages. E.g., if the value is *mashroom/test*
-    all messages published internally are prefixed with *mashroom/test* before published to MQTT and at the same time
+    all messages published internally are prefixed with *mashroom/test* before being published to MQTT and at the same time
     this provider listens to *mashroom/test/#* for messages (Default: mashroom)
  * _mqttConnectUrl_: MQTT connect URL (Default: mqtt://localhost:1883)
  * _mqttProtocolVersion_: MQTT protocol version (3, 4 or 5) (Default: 4)

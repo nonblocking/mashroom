@@ -8,11 +8,11 @@ all Identity Providers or Identity Platforms.
 
 Tested with:
 
- * [Keylcoak](https://www.keycloak.org)
- * [Authentic](https://goauthentik.io)
+ * [Keycloak](https://www.keycloak.org)
+ * [Authentik](https://goauthentik.io)
  * [Open AM](https://github.com/OpenIdentityPlatform/OpenAM)
  * [Google Identity Platform](https://developers.google.com/identity)
- * [Github OAuth 2.0](https://developer.github.com/v3/oauth)
+ * [GitHub OAuth 2.0](https://developer.github.com/v3/oauth)
 
 But should work with any other OIDC/OAuth2 provider as well.
 
@@ -83,7 +83,7 @@ And configure this plugin like this in the server config file:
 ### Roles
 
 Since the authorization mechanism relies on user roles, it is necessary to configure your identity provider to map the user
-roles to a scope (which means we can get it as claim). See Example Configurations below.
+roles to a scope (which means we can get it as a claim). See Example Configurations below.
 
 ### Secrets
 
@@ -92,7 +92,7 @@ the Bearer for backend calls.
 
 ### Authentication Expiration
 
-The implementation automatically extends the authentication via refresh token every view seconds (as long as the user is active).
+The implementation automatically extends the authentication via refresh token every few seconds (as long as the user is active).
 So, if the authentication session gets revoked in the identity provider, the user is signed out almost immediately.
 
 The expiration time of the access token defines after which time the user is automatically signed out due to inactivity.
@@ -111,20 +111,20 @@ Setup:
  * In the *Settings* tab set Access Type *confidential*
  * Make sure the *Valid Redirect URIs* contain your redirect URL (e.g., http://localhost:5050/*)
  * In the *Credentials* tab you'll find the client secret
- * To map the roles to a scope/claim goto *Mappers*, click *Add Builtin* and add a *realm roles* mapper.
+ * To map the roles to a scope/claim go to *Mappers*, click *Add Builtin* and add a *realm roles* mapper.
    In the field *Token Claim Name* enter *roles*. Also check *Add to ID token*.
  * You should create a role (e.g. *mashroom-admin*) for users with Administrator rights
 
 You'll find more details about the configuration here: [https://www.keycloak.org/documentation.html](https://www.keycloak.org/documentation.html)
 
-If your Keycloak runs on localhost, the Realm name is *test* amd the client name *mashroom*, then the config would look like this:
+If your Keycloak runs on localhost, the Realm name is *test* and the client name *mashroom*, then the config would look like this:
 
 ```json
 {
     "plugins": {
         "Mashroom OpenID Connect Security Provider": {
             "issuerDiscoveryUrl": "http://localhost:8080/auth/realms/test/.well-known/uma2-configuration",
-            "clientId": "<client-id>",
+            "clientId": "mashroom",
             "clientSecret": "<client-secret>",
             "redirectUrl": "http://localhost:5050/openid-connect-cb",
             "rolesClaimName": "roles",
@@ -147,7 +147,7 @@ Setup:
  * Redirect URI: Add http://localhost:5050/openid-connect-cb
  * You should create a role (e.g. *mashroom-admin*) for users with Administrator rights
 
-If your Autentic server runs on localhost and the application name is mashroom, then the config would look like this:
+If your Authentik server runs on localhost and the application name is mashroom, then the config would look like this:
 
 ```json
 {
@@ -172,11 +172,11 @@ If your Autentic server runs on localhost and the application name is mashroom, 
 Setup:
 
  * Create a new Realm (e.g. *Test*)
- * Create a new OIDC configuration: OAuth provider → Configure OpenID Connect → Create from the Dashboard)
- * Create a new Agent (e.g. *mashroom*): Applications → OAuth 2.0 → Agent from the Dashboard)
+ * Create a new OIDC configuration: OAuth provider → Configure OpenID Connect → Create from the Dashboard
+ * Create a new Agent (e.g. *mashroom*): Applications → OAuth 2.0 → Agent from the Dashboard
  * Make sure the agent has at least the scopes *openid email profile* and the *ID Token Signing Algorithm* is set to *RS256*
- * Make sure the agents *Token Endpoint Authentication Method* is set to *client_secret_post*
- * Make sure the *Redirect URIs* contain your redirect URL (e.g.,
+ * Make sure the agent's *Token Endpoint Authentication Method* is set to *client_secret_post*
+ * Make sure the *Redirect URIs* contain your redirect URL (e.g., http://localhost:5050/openid-connect-cb)
  * Follow [this KB article](https://backstage.forgerock.com/knowledge/kb/article/a15751293) to add the OpenAM groups as role claim
 
 You'll find more details about the configuration here: [https://backstage.forgerock.com/docs/openam/13.5/admin-guide](https://backstage.forgerock.com/docs/openam/13.5/admin-guide/#chap-openid-connect)
@@ -208,8 +208,8 @@ Setup:
 
  * Go to: [https://console.developers.google.com](https://console.developers.google.com)
  * Select *Credentials* from the menu and then the auto created client under *OAuth 2.0 Client IDs*
- * Make sure the *Authorized* redirect URIs contains your redirect URL (e.g. http://localhost:5050/openid-connect-cb)
- * Create a *OAuth consent screen*
+ * Make sure the *Authorized redirect URIs* contain your redirect URL (e.g. http://localhost:5050/openid-connect-cb)
+ * Create an *OAuth consent screen*
 
 Possible config:
 

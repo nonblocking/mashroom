@@ -1,9 +1,9 @@
 
-# Mashroom Portal Demo Pure JS App
+# Mashroom Portal Demo Import Map
 
 Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend Integration Platform**.
 
-This plugin package contains two small React Microfrontend that share external vendor libraries and can act
+This plugin package contains two small React Microfrontends that share external vendor libraries and can act
 as a building block in the [Mashroom Portal](../mashroom-portal).
 
 It uses Webpack to bundle the Apps to SystemJS modules and requests the external *React* dependencies via *Import Map*.

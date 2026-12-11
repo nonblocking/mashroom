@@ -35,7 +35,7 @@ And to change the default config of this plugin, add:
 }
 ```
 
- * *path*: The folder where the session should be stored (must be shared amongst instances)
+ * *path*: The folder where the session should be stored (must be shared amongst instances) (Default: ./data/sessions)
  * *ttl*: TTL in seconds (Default: 7200 - 2h)
 
 > [!NOTE]

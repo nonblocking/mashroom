@@ -13,7 +13,7 @@ It exposes a new service that can be used to interact with clients that connect 
 
 If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mashroom-websocket** as *dependency*.
 
-And you can use the security service like this:
+And you can use the websocket service like this:
 
 ```ts
 import type {MashroomWebSocketService} from '@mashroom/mashroom-websocket/type-definitions';
@@ -53,10 +53,10 @@ You can override the default config in your server config file like this:
  * _path_: The path where the clients can connect (Default: /websocket)
  * _reconnectMessageBufferFolder_: The path where messages are temporarily stored during client reconnect. When set to null or empty string, buffering is disabled.
    The base for relative paths is the server config file (Default: null)
- * _reconnectTimeoutSec_: Time for how long are messages buffered during reconnect (Default: 5)
+ * _reconnectTimeoutSec_: Time for how long messages are buffered during reconnect (Default: 5)
  * _restrictToRoles_: An optional array of roles that are required to connect (Default: null)
  * _enableKeepAlive_: Enable periodic keep-alive messages to all clients.
-   This is useful if you want to prevent reverse proxies to close connections because of a read timeout (Default: true)
+   This is useful if you want to prevent reverse proxies from closing connections because of a read timeout (Default: true)
  * _keepAliveIntervalSec_: Interval for keepalive messages in seconds (Default: 15)
  * _maxConnections_: Max allowed WebSocket connections per node (Default: 2000)
 
@@ -89,7 +89,7 @@ The exposed service is accessible through _pluginContext.services.websocket.serv
 ```ts
 export interface MashroomWebSocketService {
     /**
-     * Add a listener for message.
+     * Add a listener for messages.
      * The matcher defines which messages the listener receives. The match can be based on the connect path
      * (which is the sub path where the client connected, e.g. if it connected on /websocket/test the connect path would be /test)
      * or be based on the message content or both.

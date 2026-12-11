@@ -3,7 +3,7 @@
 
 Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend Integration Platform**.
 
-This plugin adds a mongoDB session store that can be used by [Mashroom Session](../mashroom-session).
+This plugin adds a MongoDB session store that can be used by [Mashroom Session](../mashroom-session).
 Actually, this is just a wrapper for the [connect-mongo](https://github.com/jdesboeufs/connect-mongo) package.
 
 ## Usage
@@ -35,8 +35,8 @@ And to change the default config of this plugin, add:
                   "serverSelectionTimeoutMS": 3000
               }
           },
-          "collectionName": "mashroom-sessions",
-          "ttl": 86400,
+          "collectionName": "sessions",
+          "ttl": 7200,
           "autoRemove": "native",
           "autoRemoveInterval": 10,
           "touchAfter": 0,
@@ -49,7 +49,7 @@ And to change the default config of this plugin, add:
 ```
 
  * *client*: Options to construct the client. *connectionOptions* are passed to the [mongodb driver](https://github.com/mongodb/node-mongodb-native).
- * *collectionName*: Mongo collection to store sessions (Default: mashroom-sessions)
+ * *collectionName*: Mongo collection to store sessions (Default: sessions)
  * *ttl*: TTL in seconds (Default: 7200 - 2h)
  * *autoRemove*: Session remove strategy (Default: native)
  * *autoRemoveInterval*: Remove interval in seconds if *autoRemove* is interval (Default: 10)

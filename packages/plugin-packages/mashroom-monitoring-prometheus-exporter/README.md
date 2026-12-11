@@ -44,7 +44,7 @@ Requests with HTTP 500 response rate:
 
     sum(rate(mashroom_http_requests_total{status="500", service="Mashroom"}[5m]))
 
-95% of requests served within seconds:
+95% of requests served within milliseconds:
 
     histogram_quantile(0.95, sum(rate(mashroom_http_request_duration_seconds_bucket{service="Mashroom"}[5m])) by (le)) * 1000
 
@@ -142,7 +142,7 @@ But the request rate per pod:
 
 Or the Session count per pod:
 
-    mashroom_sessions_total{namespace="my-namespace"} by (kubernetes_pod_name)
+    sum by (kubernetes_pod_name) (mashroom_sessions_total{namespace="my-namespace"})
 
 In the last two examples you typically would use {{kubernetes_pod_name}} in the legend.
 

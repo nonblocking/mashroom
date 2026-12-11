@@ -22,11 +22,11 @@ If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mash
 After that you can use the service like this:
 
 ```ts
-import type {MashroomCacheControlService} from '@mashroom/mashroom-csrf-protection/type-definitions';
+import type {MashroomCSRFService} from '@mashroom/mashroom-csrf-protection/type-definitions';
 
 export default (req: Request, res: Response) => {
 
-    const csrfService: MashroomCacheControlService = req.pluginContext.services.csrf.service;
+    const csrfService: MashroomCSRFService = req.pluginContext.services.csrf.service;
     const token = csrfService.getCSRFToken(req);
 
     // ...

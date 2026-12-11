@@ -2,7 +2,7 @@
 # Test Server 6
 
 A test server similar to Test Server 1 but supposed to run in a Kubernetes cluster.
-It uses a local file store per Pod, which means the configuration is readonly. The Admin UI has therefore be disabled.
+It uses a local file store per Pod, which means the configuration is readonly. The Admin UI has therefore been disabled.
 
 **NOTE**: The server does not run in dev mode, so changes in plugin packages are not automatically applied (locally).
 
@@ -19,7 +19,7 @@ Predefined users: john/john, admin/admin
 ## Prerequisites
 
  * kubectl must point to the Cluster
- * The following namespaces must exist portal, test1, test2 and need to be accessible
+ * The following namespaces must exist: portal, test1, test2 and need to be accessible
  * Namespace test1 must have the labels test=true and env=test1
  * Namespace test2 must have the labels test=true and env=test2
  * Set the docker registry you want to use in kubernetes/set-env.sh
@@ -51,7 +51,7 @@ Available Microfrontends:
  * open-microfrontends-demo
  * minimal-remote-portal-app
 
-To deploy a Microfrontenc:
+To deploy a Microfrontend:
 
     cd kubernetes/<microfrontend-name>
     ./build-and-deploy.sh

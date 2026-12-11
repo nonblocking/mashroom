@@ -19,7 +19,7 @@ Predefined users: john/john, admin/admin
 
 ## Stop
 
-    <CTRL+C
+    <CTRL+C>
     docker-compose down
 
 ## Administration
@@ -30,7 +30,7 @@ To add some additional users and manage roles:
 
   * Open: http://localhost:8080/admin
   * Login with admin/admin
-  * Switch to the *Test* realm and add manage users and roles
+  * Switch to the *Test* realm and manage users and roles
   * Add the *mashroom-admin* role if the users should be Administrator
 
 *Export the realm with users*

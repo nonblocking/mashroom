@@ -28,7 +28,7 @@ And configure this plugin like this in the server config file:
     "plugins": {
         "Mashroom LDAP Security Provider": {
             "loginPage": "/login",
-            "serverUrl": "ldap://my-ldap-server:636",
+            "serverUrl": "ldap://my-ldap-server:389",
             "ldapConnectTimeout": 3000,
             "ldapTimeout": 5000,
             "bindDN": "uid=mashroom,dc=nonblocking,dc=at",
@@ -56,7 +56,7 @@ And configure this plugin like this in the server config file:
  * _ldapConnectTimeout_: Connect timeout in ms (Default: 3000)
  * _ldapTimeout_: Timeout in ms (Default: 5000)
  * _tlsOptions_: Optional TLS options if your LDAP server requires TLS. The options are passed to [Node TLS](https://nodejs.org/api/tls.html#tls_tls_createserver_options_secureconnectionlistener)
-    but the file paths (e.g., for "cert") are resolved relatively to the server config.
+    but the file paths (e.g., for "cert") are resolved relative to the server config.
  * _bindDN_: The bind user for searching
  * _bindCredentials_: The password for the bind user
  * _baseDN_: The base DN for searches (can be empty)
@@ -64,13 +64,13 @@ And configure this plugin like this in the server config file:
  * _groupSearchFilter_: The group search filter (can be empty if you don't want to fetch the user groups)
  * _extraDataMapping_: Optionally map extra LDAP attributes to _user.extraData_. The key in the map is the extraData property, the value the LDAP attribute (Default: null)
  * _secretsMapping_: Optionally map extra LDAP attributes to _user.secrets_ (Default: null)
- * _groupToRoleMapping_: An optional JSON file that contains a user group to roles mapping (Default: /groupToRoleMapping.json)
- * _userToRoleMapping_: An optional JSON file that contains a username to roles mapping (Default: /userToRoleMapping.json)
+ * _groupToRoleMapping_: An optional JSON file that contains a user group to roles mapping (Default: ./groupToRoleMapping.json)
+ * _userToRoleMapping_: An optional JSON file that contains a username to roles mapping (Default: ./userToRoleMapping.json)
  * _authenticationTimeoutSec_: The inactivity time that the authentication expires after. Since this plugin uses the session to store the timestamp, make sure the session _cookie.maxAge_ is greater than this value (Default: 1200)
 
 For a server that requires TLS you have to provide a _tlsOptions_ object:
 
-```json
+```jsonc
 {
     "plugins": {
         "Mashroom LDAP Security Provider": {
@@ -90,7 +90,7 @@ For a server that requires TLS you have to provide a _tlsOptions_ object:
 }
 ```
 
-The _groupToRoleMapping_ file has to following simple structure:
+The _groupToRoleMapping_ file has the following simple structure:
 
 ```json
 {

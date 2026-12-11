@@ -4,8 +4,8 @@
 [![GitHub CI](https://github.com/nonblocking/mashroom/actions/workflows/mashroom_ci_build.yml/badge.svg)](https://github.com/nonblocking/mashroom/actions/workflows/mashroom_ci_build.yml)
 
 > [!WARNING]
-> This branch contains the upcoming 3.0 release which is not production ready yet.
-> The current stable branch is [2.x](https://github.com/nonblocking/mashroom/tree/v2_maintainance).
+> This branch contains the upcoming 3.0 release, which is not production-ready yet.
+> The current stable branch is [2.x](https://github.com/nonblocking/mashroom/tree/v2_maintenance).
 
 # About
 
@@ -14,11 +14,11 @@ server side and composing pages from multiple *Single Page Applications* (*Porta
 It also provides common infrastructure such as role-based security, communication (publish/subscribe), theming, i18n, storage,
 and logging out of the box and supports custom middleware and services via plugins.
 
-It allows it to implement SPAs completely independently and without a vendor lock-in, and to use it on arbitrary pages
+It allows you to implement SPAs completely independently and without vendor lock-in, and to use them on arbitrary pages
 with different configurations and even multiple times on the same page. Registered SPAs (*Portal Apps*) can also be loaded and unloaded dynamically,
 hence they can be used as building blocks for *Composite Apps* or as part of a *dynamic Cockpit*.
 
-The *Mashroom Portal* plugin, which is responsible for rendering *Portal Apps* is fully capable of *Hybrid Rendering*.
+The *Mashroom Portal* plugin, which is responsible for rendering *Portal Apps*, is fully capable of *Hybrid Rendering*.
 It renders the initial page requested by the user completely on the server-side (if all *Portal Apps* on the page also support SSR)
 and dynamically exchanges the content on the client-side for subsequent pages.
 
@@ -26,36 +26,36 @@ From a technical point of view, the core of *Mashroom Server* is a plugin loader
 plugin definitions (package.json, mashroom.json) and loads them at runtime.
 Such a plugin could be an *Express* web-app or an *SPA* or more generally all kinds of code it knows how to load,
 which is determined by the available plugin loaders.
-Plugin loaders itself are also just plugins, so it is possible to add any type of custom plugin type.
+Plugin loaders themselves are also just plugins, so it is possible to add any kind of custom plugin type.
 
 ## Key features
 
 ### Portal
 
-  * Registration of Single Page Applications Microfrontends (**Portal Apps**) written with any frontend framework
+  * Registration of Single Page Application Microfrontends (**Portal Apps**) written with any frontend framework
     (basically, you just need to implement a startup function and provide some metadata)
   * Registration of *Portal Apps* on remote servers or in Kubernetes clusters
-  * Registration of any [OpenMicrofrontends](https://open-microfrontends.org) compliant Microforntend as *Portal App*
+  * Registration of any [OpenMicrofrontends](https://open-microfrontends.org) compliant Microfrontend as *Portal App*
   * Support for *Portal Apps* shipped as *IIFE*, *ES modules* or *SystemJS modules*
   * Support for sharing vendor libraries between *Portal Apps* (global libraries or Import Maps)
   * Creation of static pages with registered *Portal Apps* as building blocks
   * Support for **dynamic cockpits** where Portal Apps are loaded (and unloaded) based on some user interaction or search results
   * Support for **Composite Apps** which can use any registered *Portal App* as building blocks
-    (which again can serve as building blocks for other composite Apps)
+    (which again can serve as building blocks for other Composite Apps)
   * Each *Portal App* receives a config object which can be different per instance and a number of JavaScript services
     (e.g., to connect to the message bus or to load other Apps)
   * Support for **Hybrid Rendering** for both the Portal pages and *Portal Apps*
-    (if it supports server-side rendering, the initial HTML can be incorporated
+    (if an App supports server-side rendering, the initial HTML can be incorporated
     into the initial HTML page. Navigating to another page dynamically replaces the *Portal Apps* in the content area)
   * Editing the *Portal App* config via *Admin Toolbar* or a custom Editor App which again is just a *Portal App*
   * Client-side message bus for inter-app communication, which can be extended to server-side messaging
-    (to communicate with Apps in other browsers or even in third party systems)
+    (to communicate with Apps in other browsers or even in third-party systems)
   * Arbitrary (custom) layouts for pages
   * Extensive **theming** support
     (Themes can be written in any Express template language)
   * Support for multiple sites that can be mapped to virtual hosts
   * Proxying of REST API calls to avoid CORS problems (HTTP, SSE, WebSocket)
-  * Delivering of Theme and Portal App resources via CDN
+  * Delivery of Theme and Portal App resources via CDN
   * Admin Toolbar to create pages and place Apps via Drag'n'Drop
   * **Hot reload** of (local) *Portal Apps* in development mode
   * MCP server that allows coding agents to register and place *Portal Apps* on pages
@@ -64,7 +64,7 @@ Plugin loaders itself are also just plugins, so it is possible to add any type o
 
   * Shared middlewares and services
   * **Service abstractions** for security, internationalization, messaging, HTTP proxying, memory cache, and storage
-  * Existing provider plugins for security (OpenID Connect, LDAP), storage (File, MongoDB), messaging (MQTT, AMQP) and caching (Redis)
+  * Existing provider plugins for security (OpenID Connect, LDAP), storage (File, MongoDB), messaging (MQTT, AMQP, Redis), sessions (File, MongoDB, Redis) and caching (Redis)
   * Integration of (existing) _Express_ web-apps
   * Integration of (existing) _Express_ (REST) APIs
   * Role- and IP-based **access control** for URLs
@@ -75,14 +75,14 @@ Plugin loaders itself are also just plugins, so it is possible to add any type o
   * Extensive **monitoring** and export in Prometheus format
   * Hot deploy, undeploy, and reload of all kinds of plugins
   * Native TypeScript support (all config files and plugins can be written in TypeScript)
-  * No compile-time or runtime dependencies to the server
+  * No compile-time or runtime dependencies on the server
   * Fast and lightweight
 
 # Quick Start
 
 **Coming soon**
 
-For v2 Quick Start see https://github.com/nonblocking/mashroom/tree/v2_maintainance#quick-start.
+For v2 Quick Start see https://github.com/nonblocking/mashroom/tree/v2_maintenance#quick-start.
 
 # Screenshots
 
@@ -104,7 +104,7 @@ For v2 Quick Start see https://github.com/nonblocking/mashroom/tree/v2_maintaina
 
 ![Mashroom Portal Tailwind Theme](screenshots/mashroom-portal-tailwind-theme.png)
 
-## Registering and adding Apps via Code Agent
+## Registering and adding Apps via a Coding Agent
 
 ![Mashroom MCP](screenshots/mashroom-portal-mcp.png)
 

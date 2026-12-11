@@ -5,7 +5,7 @@ Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend
 
 This plugin adds a service for internationalization. It determines the language from the HTTP headers and supports translation of messages.
 
-Currently, it determines the users language either from the *accept-language" header or from a cookie named *mashroom_preferred_lang*.
+Currently, it determines the user's language either from the *accept-language* header or from a cookie named *mashroom_preferred_lang*.
 
 ## Usage
 
@@ -21,7 +21,7 @@ export default (req: Request, res: Response) => {
 
     const currentLang = i18nService.getLanguage(req);
     const message =  i18nService.getMessage('username', 'de');
-    // message will be 'Benutzernamen'
+    // message will be 'Benutzername'
 
     // ...
 }
@@ -87,12 +87,12 @@ export interface MashroomI18NService {
     getMessage(key: string, language: string): string;
 
     /**
-     * Get the message for given key and language
+     * Get the message for given key and language or null if it doesn't exist
      */
     getMessageIfExists(key: string, language: string): string | null;
 
     /**
-     * Get plain string in the current users language from a I18NString
+     * Get plain string in the current user's language from an I18NString
      */
     translate(req: Request, str: I18NString): string;
 
@@ -102,7 +102,7 @@ export interface MashroomI18NService {
     readonly availableLanguages: Readonly<Array<string>>;
 
     /**
-     * Get the default languages
+     * Get the default language
      */
     readonly defaultLanguage: string;
 }

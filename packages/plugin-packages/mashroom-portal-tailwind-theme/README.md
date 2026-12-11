@@ -37,14 +37,14 @@ You can override the default config in your server config file like this:
             "styleFile": null,
             "logoImageUrl": null,
             "showPortalAppHeaders": true,
-            "showEnvAndVersions": true
+            "showEnvAndVersions": false
         }
     }
 }
 ```
 
 * _spaMode_: The theme will try to operate like an SPA and loads new page content via fetch and replaces the DOM.
-  This only works until the user does not navigate on a page with a different theme or different page enhancements,
+  This only works as long as the user does not navigate to a page with a different theme or different page enhancements,
   in that case a full page load is triggered (Default: true)
 * _darkMode_: Possible values: *true*, *false*, *"auto"* (Default: "auto")
 * _styleFile_: Custom CSS that can be used to overwrite CSS variables and to customize the theme (relative to the server config file, default: null)
@@ -61,7 +61,7 @@ Structure of the theme plugin:
 
  * backend
    * mashroom-bootstrap.ts → the plugin implementation
-   * handlebar-helper.js → functions that can be used in the templates
+   * handlebar-helpers.ts → functions that can be used in the templates
    * dev-server.ts → just a server to run the theme standalone during development
  * frontend
    * js

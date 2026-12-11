@@ -15,8 +15,8 @@ Activate this session provider in your Mashroom Server config file like this:
 ```json
 {
   "plugins": {
-        "Mashroom Session Redis Provider": {
-            "provider": "Mashroom Session MongoDB Provider"
+        "Mashroom Session Middleware": {
+            "provider": "Mashroom Session Redis Provider"
         }
     }
 }
@@ -39,15 +39,15 @@ And to change the default config of this plugin, add:
               "clusterNodes": null,
               "clusterOptions": null
           },
-          "prefix": "mashroom:sess:"
+          "prefix": "mashroom:sess:",
           "ttl": 7200
       }
   }
 }
 ```
 
- * *client*: Options for the Redis client. *redisOptions* are just to the *Redis* constructor of [ioredis](https://github.com/luin/ioredis
-   Checkout out the [ioredis](https://github.com/luin/ioredis) documentation for all available options.
+ * *client*: Options for the Redis client. *redisOptions* are just passed to the *Redis* constructor of [ioredis](https://github.com/luin/ioredis).
+   Check out the [ioredis](https://github.com/luin/ioredis) documentation for all available options.
  * *prefix*: The key prefix. Appends to whatever prefix you may have set on the client itself. (Default: mashroom:sess:)
  * *ttl*: TTL in seconds (Default: 7200 - 2h)
 
@@ -68,8 +68,7 @@ For a high-availability cluster with [Sentinel](https://redis.io/topics/sentinel
                      { "host": "localhost", "port": 26379 },
                      { "host": "localhost", "port": 26380 }
                  ],
-                 "name": "myMaster",
-                 "keyPrefix": "mashroom:sess:"
+                 "name": "myMaster"
              }
          }
       }
@@ -104,9 +103,6 @@ For a [sharding cluster](https://redis.io/topics/cluster-spec) configure the plu
              ],
              "clusterOptions": {
                  "maxRedirections": 3
-             },
-             "redisOptions": {
-                 "keyPrefix": "mashroom:sess:"
              }
          }
       }

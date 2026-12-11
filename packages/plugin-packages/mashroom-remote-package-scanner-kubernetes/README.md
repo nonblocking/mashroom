@@ -39,20 +39,20 @@ You can override the default config in your Mashroom server config like this:
 ```
 
 * _namespaceLabelSelector_: Label selector(s) for namespaces, can be a single string or an array, can also be null (Default: microfrontends=true)
-* _namespaces_: A distinct list of Kubernetes namespaces to check, can be null if _k8sNamespacesLabelSelector_ is set (Default: null)
+* _namespaces_: A distinct list of Kubernetes namespaces to check, can be null if _namespaceLabelSelector_ is set (Default: null)
 * _serviceLabelSelector_: Label selector(s) for services, can be a single string or an array, can be null (Default: microfrontends=true)
 * _serviceNameFilter_: A regular expression for services that should be checked (case-insensitive). (Default: ".*")
 
 **A more complex example**
 
-Select all services with the label *microfrontend=true* and not label *channel=alpha* in all namespaces with label *environment=development* and *tier=frontend*:
+Select all services with the label *microfrontends=true* and not label *channel=alpha* in all namespaces with label *environment=development* and *tier=frontend*:
 
 ```json
 {
   "plugins": {
-      "Mashroom Portal Remote App Kubernetes Background Job": {
+      "Mashroom Remote Package Scanner Kubernetes": {
           "namespaceLabelSelector": ["environment=development,tier=frontend"],
-          "serviceLabelSelector": ["microfrontend=true,channel!=alpha"]
+          "serviceLabelSelector": ["microfrontends=true,channel!=alpha"]
         }
     }
 }
@@ -60,12 +60,12 @@ Select all services with the label *microfrontend=true* and not label *channel=a
 
 ## Annotations
 
-You can use annotations on Kubernetes services to help Mashroom to understand the setup:
+You can use annotations on Kubernetes services to help Mashroom understand the setup:
 
 | Annotation                                         | Description                                                                                                                                                           | Default                        |
 |----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
 | mashroom-server.com/remote-plugins-definition-path | The path of the plugins definition                                                                                                                                    | /mashroom.json, /mashroom.yaml |
-| open-microfrontends.org/microfrontends             | The server actually contains OpenMicrofrontend compliant Apps, requires [mashroom-portal-open-microfrontends-support](../mashroom-portal-open-microfrontends-support) |                                |
+| open-microfrontends.org/microfrontends             | The service actually contains OpenMicrofrontend compliant Apps, requires [mashroom-portal-open-microfrontends-support](../mashroom-portal-open-microfrontends-support) |                                |
 | open-microfrontends.org/description-path           | The path of the OpenMicrofrontends description                                                                                                                        | /microfrontends.yaml           |
 
 ## Setup Kubernetes access

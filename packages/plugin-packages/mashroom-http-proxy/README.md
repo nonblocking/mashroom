@@ -43,9 +43,9 @@ You can override the default config in your server config file like this:
               "cache-control",
               "last-modified",
               "content-*",
-              "x-forwarded-*",
+              "jaeger-*",
               "uber-trace-id",
-              "uberctx-",
+              "uberctx-*",
               "b3",
               "x-b3-*",
               "trace*",
@@ -60,6 +60,7 @@ You can override the default config in your server config file like this:
             "retryOnReset": true,
             "wsMaxConnectionsTotal": 2000,
             "wsMaxConnectionsPerHost": null,
+            "createForwardedForHeaders": false,
             "proxyImpl": "default"
         }
     }
@@ -76,7 +77,7 @@ You can override the default config in your server config file like this:
     see: [https://github.com/nonblocking/mashroom/issues/77](https://github.com/nonblocking/mashroom/issues/77) (Default: true)
  * _retryOnReset_: If the target resets the HTTP connection (because a keep-alive connection is broken) retry once (Default: true)
  * _wsMaxConnectionsTotal_: Max WebSocket connections total. Set this to 0 if you want to disable the WS proxy (Default: 2000)
- * _wsMaxConnectionsPerHost_: Max WebSocket connections per target host (Default: 0 - no limit)
+ * _wsMaxConnectionsPerHost_: Max WebSocket connections per target host (Default: null - no limit)
  * _createForwardedForHeaders_: Add *x-forwarded-* headers to the outgoing request (Default: false)
  * _proxyImpl_: Switch the proxy implementation. Currently available are:
    * *streamAPI* (based on the Node.js stream API)
@@ -149,7 +150,7 @@ const bootstrap: MashroomHttpProxyInterceptorPluginBootstrapFunction = async (pl
 export default bootstrap;
 ```
 
-The provider has to implement the following interface:
+The interceptor has to implement the following interface:
 
 ```ts
 interface MashroomHttpProxyInterceptor {
@@ -184,8 +185,8 @@ interface MashroomHttpProxyInterceptor {
     /**
      * Intercept response from a given targetUri.
      *
-     * The existingHeaders contain the original request header and the ones already added by other interceptors.
-     * targetResponse is the response that shall be forwarded to the client. DO NOT MANIPULATE IT. Use it to access "statusCode" an such.
+     * The existingHeaders contain the original response headers and the ones already added by other interceptors.
+     * targetResponse is the response that shall be forwarded to the client. DO NOT MANIPULATE IT. Use it to access "statusCode" and such.
      *
      * Return null or undefined if you don't want to interfere with a call.
      */
@@ -198,7 +199,7 @@ interface MashroomHttpProxyInterceptor {
 
 #### Examples
 
-Add a Bearer token to each request like this (implemented like this in the *mashroom-http-proxy-add-id-token* module):
+Add a Bearer token to each request like this (similar to the *mashroom-http-proxy-add-access-token* module):
 
 ```ts
 export default class MyInterceptor implements MashroomHttpProxyInterceptor {
@@ -321,7 +322,7 @@ export default class MyInterceptor implements MashroomHttpProxyInterceptor {
         if (targetUri.startsWith('https://my-backend-server.com')) {
             return {
                 streamTransformers: [
-                    crypto.reateDecipheriv(/* .... */),
+                    crypto.createDecipheriv(/* .... */),
                 ],
             };
         }

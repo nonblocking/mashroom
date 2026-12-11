@@ -23,7 +23,7 @@ import type {MashroomBackgroundJobService} from '@mashroom/mashroom-background-j
 export default async (req: Request, res: Response) => {
     const backgroundJobsService: MashroomBackgroundJobService = req.pluginContext.services.backgroundJobs.service;
 
-    backgroundJobsService.schedule('Test Job', '0/5 * * * *', () => {
+    backgroundJobsService.scheduleJob('Test Job', '0/5 * * * *', () => {
        // Job implementation
     });
 
@@ -88,7 +88,7 @@ To register your custom background-job plugin, create a plugin definition (mashr
 ```
 
  * _cronSchedule_: The execution schedule for the job must be a valid cron expression, see [node-cron](https://github.com/node-cron/node-cron);
-   if this is null or undefined, the job is executed exactly one during startup.
+   if this is null or undefined, the job is executed exactly once during startup.
  * _invokeImmediately_: Optional hint that the job should additionally be invoked immediately (Default: false)
 
 The bootstrap returns the job callback:
@@ -98,7 +98,7 @@ import type {MashroomBackgroundJobPluginBootstrapFunction} from '@mashroom/mashr
 
 const bootstrap: MashroomBackgroundJobPluginBootstrapFunction = async (pluginName, pluginConfig, pluginContextHolder) => {
     const {yourConfigProp} = pluginConfig;
-    return (pluginContect) => {
+    return (pluginContext) => {
         // Job impl
     };
 };

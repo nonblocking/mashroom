@@ -17,7 +17,6 @@
                     "crossOriginResourcePolicy": {
                         "policy": "same-site"
                     },
-                    "expectCt": false,
                     "referrerPolicy": false,
                     "hsts": {
                         "maxAge": 31536000

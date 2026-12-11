@@ -10,7 +10,7 @@ It uses internally the [OpenTelemetry SDK](https://opentelemetry.io/docs/specs/o
 
 ## Usage
 
-If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mashroom-monitoring-stats-collector** as *dependency*.
+If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mashroom-monitoring-metrics-collector** as *dependency*.
 
 You can change the default configuration in your server config file like this:
 
@@ -72,8 +72,8 @@ and this:
 
     const meterProvider = collectorService.getOpenTelemetryMeterProvider();
     const meter = meterProvider.getMeter('my_meter');
-    const observableGauge = meter.createObservableGauge('http_request_counter', {
-        description: 'HTTP Request Counter',
+    const observableGauge = meter.createObservableGauge('http_active_connections', {
+        description: 'Active HTTP Connections',
     });
 
     meter.addBatchObservableCallback((observableResult) => {
@@ -105,7 +105,7 @@ export interface MashroomMonitoringMetricsCollectorService {
     counter(name: string, help: string): MashroomMonitoringMetricsCounter;
     /**
      * A histogram samples observations (usually things like request durations or response sizes)
-     * and counts them in configurable buckets.It also provides a sum of all observed values.
+     * and counts them in configurable buckets. It also provides a sum of all observed values.
      */
     histogram(name: string, help: string, buckets?: number[]): MashroomMonitoringMetricsHistogram;
     /**

@@ -3,7 +3,7 @@
 
 Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend Integration Platform**.
 
-This plugin adds a Portal component which allows composing pages from SPA Microfrontends, we call Portal Apps.
+This plugin adds a Portal component which allows composing pages from SPA Microfrontends, which we call Portal Apps.
 
 > [!NOTE]
 > The Mashroom Portal supports the type of Microfrontends which is commonly associated with the term, basically some frontend written in SPA technology.
@@ -16,7 +16,7 @@ A Portal App can also bring its own config editor App, which again is a Portal A
 One of the provided client services allows Portal Apps to load any *other* Portal App (known by name) into any existing DOM node. This can be used to:
 
  * Create **dynamic cockpits** where Apps are loaded dynamically based on some user input or search result
- * Create **Composite Apps** that consist of other Apps (which again could be used within other Apps again)
+ * Create **Composite Apps** that consist of other Apps (which could be used within other Apps again)
 
 The Portal supports **hybrid rendering** for both the Portal pages and Portal Apps. So, if the Portal App supports server-side rendering, the initial HTML can be incorporated
 into the HTML page. Navigating to another page dynamically replaces the Portal App in the content area via client side rendering (needs to be supported by the Theme).
@@ -28,7 +28,7 @@ a registry for **Portal Apps** on a separate server or container.
 
 Since this plugin requires a lot of other plugins, the easiest way to use it is to clone this quickstart repository: [mashroom-portal-quickstart](https://github.com/nonblocking/mashroom-portal-quickstart)
 
-You can find full documentation of _Mashroom Server_ and this portal plugin with a setup and configuration guide here: [https://docs.mashroom-server.com](https://www.mashroom-server.com/documentation)
+You can find full documentation of _Mashroom Server_ and this portal plugin with a setup and configuration guide here: [https://docs.mashroom-server.com](https://docs.mashroom-server.com)
 
 The plugin allows the following configuration properties:
 
@@ -72,7 +72,7 @@ The plugin allows the following configuration properties:
 ```
 
  * _path_: The portal base path (Default: /portal)
- * _adminApp_: The admin to use (Default: Mashroom Portal Admin App)
+ * _adminApp_: The Admin App to use (Default: Mashroom Portal Admin App)
  * _defaultTheme_: The default theme if none is selected in the site or page configuration (Default: Mashroom Portal Bootstrap Theme)
  * _defaultLayout_: The default layout if none is selected in the site or page configuration (Default: Mashroom Portal Default Layouts 1 Column)
  * _authenticationExpiration_:
@@ -84,7 +84,7 @@ The plugin allows the following configuration properties:
  * _versionHashSalt_: If you need unique resource version hashes per server instance provide here a string (Default: null)
  * _resourceFetchConfig_: Optional config for resource fetching (App and plugin resources like js/css files)
      * _fetchTimeoutMs_: Timeout for fetching (Default: 3000)
-     * _httpMaxSocketsPerHost_: Max sockets per host for fetching resources from Remote Apps (Default: 10)
+     * _httpMaxSocketsPerHost_: Max sockets per host for fetching resources from Remote Apps (Default: 3)
      * _httpRejectUnauthorized_: Reject resources from servers with invalid certificates (Default: true)
  * _defaultProxyConfig_: Optional default http proxy config for portal apps (see below the documentation of *portal-app2* plugins).
    The *restrictToRoles* here cannot be removed per app, but apps can define other roles that are also allowed to access a proxy.
@@ -92,7 +92,7 @@ The plugin allows the following configuration properties:
    * _ssrEnable_: Allow server side rendering if Apps support it (Default: true)
    * _renderTimeoutMs_: Timeout for SSR which defines how long the page rendering can be blocked. Even if SSR takes too long the result is
      put into the cache and might be available for the next page rendering (Default: 2000)
-   * _cacheEnable": Enable cache for server-side rendered HTML (Default: true)
+   * _cacheEnable_: Enable cache for server-side rendered HTML (Default: true)
    * _cacheTTLSec_: The timeout in seconds for cached SSR HTML (Default: 300)
    * _inlineStyles_: Inline the App's CSS to avoid sudden layout shifts after loading the initial HTML (Default: true)
  * _addDemoPages_: Add some demo pages if the configuration storage is empty (Default: true)
@@ -193,7 +193,7 @@ export interface MashroomPortalService {
     updatePage(page: MashroomPortalPage): Promise<void>;
 
     /**
-     * Insert a new page
+     * Delete the given page
      */
     deletePage(req: Request, pageId: string): Promise<void>;
 
@@ -213,7 +213,7 @@ export interface MashroomPortalService {
     updatePortalAppInstance(portalAppInstance: MashroomPortalAppInstance): Promise<void>;
 
     /**
-     * Delete given portal Portal App instance
+     * Delete given Portal App instance
      */
     deletePortalAppInstance(req: Request, pluginName: string, instanceId: string | null | undefined): Promise<void>;
 }
@@ -229,7 +229,7 @@ export interface MashroomPortalService {
 
 This plugin type makes a Microfrontend (Portal App) available in the Portal.
 
-To register a new portal-app plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
+To register a new portal-app2 plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
 
 ```json
 {
@@ -286,7 +286,7 @@ A full config with all optional properties would look like this:
                 ],
                 "local": {
                     "resourcesRoot": "./dist",
-                    "ssrBootstrap": "/dist/renderToString.js"
+                    "ssrBootstrap": "./dist/renderToString.js"
                 },
                 "remote": {
                     "resourcesRoot": "/public",
@@ -338,14 +338,15 @@ A full config with all optional properties would look like this:
 
  * _clientBootstrap_: The global function exposed on the client side to launch the App (see below for an example)
  * _resources_: JavaScript and CSS resources that must be loaded before the bootstrap method is invoked. All resource paths are relative to *resourcesRoot*.
-   If the JS resource are bundled as modules *moduleSystem* needs to be set to *ESM* or *SystemJS* respectively.
+   If the JS resources are bundled as modules *moduleSystem* needs to be set to *ESM* or *SystemJS* respectively.
+   Otherwise, use *none* (Default) for plain scripts.
    If *moduleSystem* is *SystemJS* you can also define an *importMap* for shared libraries.
  * _sharedResources_: Optional. Same as _resources_ but a shared resource with a given name is only loaded once, even if multiple Portal Apps declare it.
     This is useful if apps want to share vendor libraries or styles or such.
-    Here you can find a demo how to use the *Webpack* *DllPlugin* together with this feature: [Mashroom Demo Shared DLL](https://github.com/nonblocking/mashroom-demo-shared-dll)
- * _screenshots_: Optional some screenshots of the App. The screenshot paths are relative to *resourcesRoot*.
+    Here you can find a demo of how to use the *Webpack* *DllPlugin* together with this feature: [Mashroom Demo Shared DLL](https://github.com/nonblocking/mashroom-demo-shared-dll)
+ * _screenshots_: Optional. Some screenshots of the App. The screenshot paths are relative to *resourcesRoot*.
  * _local_: Basic configuration if the App is deployed locally
-   * _resourcesRoot_: The root path for APP resources such as JavaScript files and images. Needs to be relative within the package
+   * _resourcesRoot_: The root path for App resources such as JavaScript files and images. Needs to be relative within the package
    * _ssrBootstrap_: An optional local SSR bootstrap that returns an initial HTML for the App, relative within the package (see below for an example)
  * _remote_: Optional configuration if the App is accessed remotely
    * _resourcesRoot_: The root path for App resources such as JavaScript files and images
@@ -374,7 +375,7 @@ A full config with all optional properties would look like this:
            The difference to using ACL rules to restrict the access to an API is that not even the _Administrator_ role
            can access the proxy if this property is set. You can use this to protect sensitive data only a small group of
            users is allowed to access.
-    * _metaInfo_: Optional meta info that could be used to lookup for Apps with specific features or capabilities
+    * _metaInfo_: Optional meta info that could be used to look up Apps with specific features or capabilities
     * _appConfig_: The default configuration that will be passed to the App. Can be adapted in the Admin App.
 
 The _clientBootstrap_ is in this case a global function that starts the App within the given host element. Here for example a React app:
@@ -485,10 +486,7 @@ export type MashroomPortalAppSetup = {
     readonly appId: string;
     readonly title: string | null | undefined;
     readonly proxyPaths: MashroomPortalProxyPaths;
-    // Legacy, will be removed
-    readonly restProxyPaths: MashroomPortalProxyPaths;
     readonly resourcesBasePath: string;
-    readonly globalLaunchFunction: string;
     readonly lang: string;
     readonly user: MashroomPortalAppUser;
     readonly appConfig: MashroomPluginConfig;
@@ -498,8 +496,8 @@ export type MashroomPortalAppSetup = {
  * _appId_: The unique appId
  * _title_: Translated title (according to current _lang_)
  * _proxyPaths_: The base paths to the proxies defined in the plugin config.
-   In the example below the base path to the _spaceXApi_ would be in _portalAppSetup.restProxyPaths.spaceXApi._
- * _resourceBasePath_: Base path to access assets in _resourceRoot_ such as images
+   In the example above the base path to the _spaceXApi_ would be in _portalAppSetup.proxyPaths.spaceXApi._
+ * _resourcesBasePath_: Base path to access assets in _resourcesRoot_ such as images
  * _lang_: The current user language (e.g.: en)
  * _user_: User information such as username, user display name and roles. It has the following structure:
    ```ts
@@ -522,7 +520,7 @@ The following client side services are available for all portal apps:
 
  * _MashroomPortalMessageBus_: A simple message bus implementation for inter app communication
  * _MashroomPortalStateService_: State management
- * _MashroomPortalAppService_: Provides methods wo load, unload and reload apps
+ * _MashroomPortalAppService_: Provides methods to load, unload and reload apps
  * _MashroomPortalUserService_: User management services (such as logout)
  * _MashroomPortalSiteService_: Site services
  * _MashroomPortalPageService_: Page services
@@ -667,7 +665,7 @@ export interface MashroomPortalAppService {
     loadAppClientBootstrap(pluginName: string): Promise<ClientBootstrapReference>;
 
     /**
-     * Show the name and version for all currently loaded App in an overlay (for debug purposes)
+     * Show the name and version for all currently loaded Apps in an overlay (for debug purposes)
      */
     showAppInfos(customize?: (portalApp: MashroomPortalLoadedPortalApp, overlay: HTMLDivElement) => void): void;
 
@@ -1175,7 +1173,7 @@ Important is the class **mashroom-portal-app-area** and a unique id element.
 
 ### portal-page-enhancement
 
-This plugin type allows it to add extra resources (JavaScript and CSS) to a Portal page based on some (optional) rules.
+This plugin type allows adding extra resources (JavaScript and CSS) to a Portal page based on some (optional) rules.
 This can be used to add polyfills or some analytics stuff without the need to change a theme.
 
 To register a new portal-page-enhancement plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
@@ -1236,7 +1234,7 @@ export default bootstrap;
 ```
 
 The plugin can also generate the JavaScript or CSS resource dynamically. In that case it will always be inlined.
-To use this state a _dynamicResource_ name instead of a _path_ and include the function that actually generates
+To use this, state a _dynamicResource_ name instead of a _path_ and include the function that actually generates
 the content to the object returned by the bootstrap:
 
 ```json
@@ -1276,9 +1274,9 @@ export default bootstrap;
 
 ### portal-app-enhancement
 
-This plugin type allows it to update or rewrite the _portalAppSetup_ that is passed to Portal Apps at startup.
+This plugin type allows updating or rewriting the _portalAppSetup_ that is passed to Portal Apps at startup.
 This can be used to add extra config or user properties from a context.
-Additionally, this plugin allows it passing extra _clientServices_ to Portal Apps or replace one of the default ones.
+Additionally, this plugin allows passing extra _clientServices_ to Portal Apps or replacing one of the default ones.
 
 To register a new portal-app-enhancement plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
 
@@ -1327,9 +1325,9 @@ export interface MashroomPortalAppEnhancementPlugin {
 
 ### portal-app-config
 
-This plugin types allows it to configure a registered *Portal App*, in particular:
+This plugin type allows configuring a registered *Portal App*, in particular:
 
- * Add security headers to backend request (via proxy)
+ * Add security headers to backend requests (via proxy)
  * Rewrite backend URLs
  * Determine role permissions based on some external security system
  * Rewrite Import Maps

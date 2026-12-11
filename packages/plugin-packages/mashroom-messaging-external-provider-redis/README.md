@@ -28,7 +28,7 @@ And configure this plugin like this in the server config file:
 ```json
 {
   "plugins": {
-        "Mashroom Messaging External Provider Redjs": {
+        "Mashroom Messaging External Provider Redis": {
             "internalTopic": "mashroom",
             "client": {
                 "redisOptions": {
@@ -47,7 +47,7 @@ And configure this plugin like this in the server config file:
 ```
 
  * _internalTopic_: The base topic the server should use for internal messages. E.g., if the value is *mashroom/test*
-   all messages published internally are prefixed with *mashroom/test* before published to Redis and at the same time
+   all messages published internally are prefixed with *mashroom/test* before being published to Redis and at the same time
    this provider listens to *mashroom/test/#* for messages (Default: mashroom)
- * _client_: Options for the Redis client. *redisOptions* are just to the *Redis* constructor of [ioredis](https://github.com/luin/ioredis
-   Checkout out the [ioredis](https://github.com/luin/ioredis) documentation for all available options.
+ * _client_: Options for the Redis client. *redisOptions* are just passed to the *Redis* constructor of [ioredis](https://github.com/luin/ioredis).
+   Check out the [ioredis](https://github.com/luin/ioredis) documentation for all available options.

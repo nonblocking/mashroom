@@ -1,12 +1,12 @@
 
-# Mashroom Portal Demo Shadcn App
+# Mashroom Portal Demo React Shadcn App
 
 Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend Integration Platform**.
 
-A Demo Microfrontend that uses [Shadcdn](https://www.shadcn.io) components.
+A Demo Microfrontend that uses [Shadcn](https://ui.shadcn.com) components.
 
 It works best with a Tailwind 4 based theme like the [Mashroom Portal Tailwind Theme](../mashroom-portal-tailwind-theme),
-without the Tailwind CSS variables the dark mode might not look correctly.
+without the Tailwind CSS variables the dark mode might not look correct.
 
 ## Usage
 

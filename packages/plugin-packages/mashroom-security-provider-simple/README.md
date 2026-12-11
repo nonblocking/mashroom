@@ -36,7 +36,7 @@ And configure this plugin like this in the server config file:
 ```
 
  * _users_: The path to the JSON file with user and role definitions (Default: ./users.json)
- * _loginPage_: The path to redirect to if a restricted resource is requested but the user not logged in yet (Default: /login)
+ * _loginPage_: The path to redirect to if a restricted resource is requested but the user is not logged in yet (Default: /login)
  * _authenticationTimeoutSec_: The inactivity time that the authentication expires after. Since this plugin uses the session to store the timestamp, make sure the session _cookie.maxAge_ is greater than this value (Default: 1200)
 
  The content of the JSON file might look like this.

@@ -3,7 +3,7 @@
 
 Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend Integration Platform**.
 
-This plugin exports metrics to the [PM2](https://pm2.keymetrics.io) via [pm2/io](https://github.com/keymetrics/pm2-io-apm#readme).
+This plugin exports metrics to [PM2](https://pm2.keymetrics.io) via [pm2/io](https://github.com/keymetrics/pm2-io-apm#readme).
 Which is useful if you use the PM2 process manager to run *Mashroom Server*.
 
 It activates the pm2/io default metrics like v8, runtime, network, http (configurable).
@@ -16,39 +16,43 @@ If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mash
 You can change the default configuration in your server config file like this:
 
 ```json
-     "plugins": {
-         "Mashroom Monitoring PM2 Exporter": {
-              "pmxMetrics": {
-                  "v8": true,
-                  "runtime": true,
-                  "network": {
-                      "upload": true,
-                      "download": true
-                  },
-                  "http": true,
-                  "eventLoop": true
-              },
-              "mashroomMetrics": [
-                  "mashroom_plugins_total",
-                  "mashroom_plugins_loaded_total",
-                  "mashroom_plugins_error_total",
-                  "mashroom_remote_app_endpoints_total",
-                  "mashroom_remote_app_endpoints_error_total",
-                  "mashroom_sessions_total",
-                  "mashroom_websocket_connections_total",
-                  "mashroom_https_proxy_active_connections_total",
-                  "mashroom_https_proxy_idle_connections_total",
-                  "mashroom_https_proxy_waiting_requests_total",
-                  "mashroom_sessions_mongodb_connected",
-                  "mashroom_sessions_redis_nodes_connected",
-                  "mashroom_storage_mongodb_connected",
-                  "mashroom_memory_cache_entries_added_total",
-                  "mashroom_memory_cache_hit_ratio",
-                  "mashroom_memory_cache_redis_nodes_connected",
-                  "mashroom_messaging_amqp_connected",
-                  "mashroom_messaging_mqtt_connected"
-              ]
-         }
+{
+    "plugins": {
+        "Mashroom Monitoring PM2 Exporter": {
+            "pmxMetrics": {
+                "v8": true,
+                "runtime": true,
+                "network": {
+                    "upload": true,
+                    "download": true
+                },
+                "http": true,
+                "eventLoop": true
+            },
+            "mashroomMetrics": [
+                "mashroom_plugins_total",
+                "mashroom_plugins_loaded_total",
+                "mashroom_plugins_error_total",
+                "mashroom_remote_app_endpoints_total",
+                "mashroom_remote_app_endpoints_error_total",
+                "mashroom_sessions_total",
+                "mashroom_websocket_connections_total",
+                "mashroom_http_proxy_http_pool_connections_active_total",
+                "mashroom_http_proxy_http_pool_connections_idle_total",
+                "mashroom_http_proxy_http_pool_waiting_requests_total",
+                "mashroom_http_proxy_https_pool_connections_active_total",
+                "mashroom_http_proxy_https_pool_connections_idle_total",
+                "mashroom_http_proxy_https_pool_waiting_requests_total",
+                "mashroom_sessions_mongodb_connected",
+                "mashroom_sessions_redis_nodes_connected",
+                "mashroom_storage_mongodb_connected",
+                "mashroom_memory_cache_entries_added_total",
+                "mashroom_memory_cache_hit_ratio",
+                "mashroom_memory_cache_redis_nodes_connected",
+                "mashroom_messaging_amqp_connected",
+                "mashroom_messaging_mqtt_connected"
+            ]
+        }
     }
 }
 ```
@@ -56,7 +60,7 @@ You can change the default configuration in your server config file like this:
  * _pmxMetrics_: Will be passed as *metrics* to the [pm2/io configuration](https://github.com/keymetrics/pm2-io-apm/tree/master#configuration)
  * _mashroomMetrics_: A list of Mashroom plugin metrics that should be exposed.
 
-> [!INFO]
+> [!NOTE]
 > Currently only *counter* and *gauge* metrics can be exported!
 > Use the [mashroom-monitoring-prometheus-exporter](../mashroom-monitoring-prometheus-exporter) to export all available metrics!
 
@@ -72,7 +76,7 @@ Or you can get it as JSON (*axm_monitor* property) if you execute
 
 If you want to gather all metrics in OpenTelemetry format, you can use inter-process communication.
 
-Here as an example how to export the metrics for each worker and make it available in Prometheus format:
+Here is an example of how to export the metrics for each worker and make it available in Prometheus format:
 
 Create a script metrics.js with a simple webserver:
 
@@ -99,7 +103,7 @@ metricsServer.get('/metrics/:id', async (req, res) => {
 });
 
 metricsServer.listen(metricsServerPort, '0.0.0.0', () => {
-    console.debug(`Prometheus cluster metrics are available at http://localhost:${metricsServerPort}/metrics`);
+    console.debug(`Prometheus cluster metrics are available at http://localhost:${metricsServerPort}/metrics/<id>`);
 });
 
 setInterval(() => {
@@ -167,7 +171,7 @@ And a pm2 config like this:
 }
 ```
 
-Now the worker metrics will be available under http:/localhost:15050/metrics/<id>.
+Now the worker metrics will be available under http://localhost:15050/metrics/<id>.
 
 A Prometheus scrape config could look like this:
 
@@ -176,9 +180,9 @@ A Prometheus scrape config could look like this:
       static_configs:
         - targets:
           - localhost:15050/metrics/0
+          - localhost:15050/metrics/1
           - localhost:15050/metrics/2
           - localhost:15050/metrics/3
-          - localhost:15050/metrics/4
           labels:
             service: 'Mashroom'
       relabel_configs:

@@ -8,8 +8,8 @@ This App requires the [mashroom-messaging](../mashroom-messaging) and [mashroom-
 
 ## Usage
 
-If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mashroom-portal-demo-remote-messaging** as *dependency*.
+If *node_modules/@mashroom* is configured as a plugin path, add **@mashroom/mashroom-portal-remote-messaging-app** as *dependency*.
 
 After adding *Mashroom Portal Remote Messaging App* to a page, you can send a message to another user (or another browser tab)
-by using the (remote) topic _user/&lt;other-username&gt;/<something>_.
-And the app will automatically subscribe the topic _user/<your_username>/#_ to receive all user messages.
+by using the (remote) topic `user/<other-username>/<something>`.
+And the app will automatically subscribe to the topic `user/<your_username>/#` to receive all user messages.

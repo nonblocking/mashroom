@@ -7,7 +7,7 @@ This plugin adds an MCP server that allows Agents to:
 
  * Retrieve information about Sites, Pages and Portal Apps (Microfrontends)
  * Register new Portal Apps (Microfrontends)
- * Place Portal Apps on pages and to adapt the configuration
+ * Place Portal Apps on pages and adapt the configuration
  * Create, update and delete Pages
  * Set the Site and Page Theme
 
@@ -21,7 +21,7 @@ The MCP server will be available under *http://localhost:5050/mcp*.
 > The MCP server currently has no security whatsoever, so don't install it on production servers.
 > Also, the route /mcp must be accessible without authentication.
 
-Check out the documentation of your coding agent how to register an MCP server:
+Check out the documentation of your coding agent on how to register an MCP server:
 
  * Claude Code: https://code.claude.com/docs/en/mcp-quickstart
  * Codex: https://learn.chatgpt.com/docs/extend/mcp?surface=cli

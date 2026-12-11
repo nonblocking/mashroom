@@ -18,7 +18,7 @@ You can change the path by overriding it in your server config file like this:
 {
   "plugins": {
         "Mashroom Demo Webapp": {
-            "path": '/my/path'
+            "path": "/my/path"
         }
     }
 }

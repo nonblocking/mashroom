@@ -29,6 +29,6 @@
      * Activate "Use Stateless Access & Refresh Tokens"
      * Activate "Issue Refresh Tokens"
      * Decrease the "Access Token Lifetime" to 300 seconds
-     * In "OIDC Claims Script" select the script crated in step 9
+     * In "OIDC Claims Script" select the script created in step 9
  12. Create a few Subjects (Users)
  13. Create a group "mashroom-admin" and assign a user to it, it will get admin rights

@@ -14,7 +14,7 @@ To activate this provider configure the [mashroom-memory-cache](../mashroom-memo
 ```json
 {
     "plugins": {
-          "Mashroom Memory Cache Redis Provider": {
+          "Mashroom Memory Cache Services": {
               "provider": "Mashroom Memory Cache Redis Provider",
               "defaultTTLSec": 10
           }
