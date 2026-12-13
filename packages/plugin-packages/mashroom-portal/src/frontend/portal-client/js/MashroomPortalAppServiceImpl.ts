@@ -575,15 +575,15 @@ export default class MashroomPortalAppServiceImpl implements MashroomPortalAppSe
             throw error;
         }
 
-        const clientServices = this._getClientServicesForApp(id, appSetup, pluginName);
-        let clientBootstrap = this._determineClientBootstrap(loadedApp);
-        const boostrapAdapter = this._bootstrapAdapters.find((adapter) => adapter.shouldAdapt(appSetup));
-        if (boostrapAdapter) {
-            clientBootstrap = boostrapAdapter.adapt(clientBootstrap);
-        }
-
         let bootstrapRetVal;
         try {
+            const clientServices = this._getClientServicesForApp(id, appSetup, pluginName);
+            let clientBootstrap = this._determineClientBootstrap(loadedApp);
+            const bootstrapAdapter = this._bootstrapAdapters.find((adapter) => adapter.shouldAdapt(appSetup));
+            if (bootstrapAdapter) {
+                clientBootstrap = bootstrapAdapter.adapt(clientBootstrap);
+            }
+
             bootstrapRetVal = clientBootstrap(portalAppHostElement, appSetup, clientServices);
         } catch (error: any) {
             handleError(error);
