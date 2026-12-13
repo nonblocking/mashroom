@@ -2,7 +2,7 @@
 import {loggingUtils} from '@mashroom/mashroom-utils';
 import {setPortalPluginConfig} from '../../../src/backend/context/global-portal-context';
 import PortalHttpProxyController from '../../../src/backend/controllers/PortalHttpProxyController';
-import type {MashroomPortalApp, MashroomPortalAppConfig} from '../../../type-definitions';
+import type {MashroomPortalApp, MashroomPortalAppEnhancement} from '../../../type-definitions';
 
 setPortalPluginConfig({
     path: '/portal',
@@ -163,7 +163,7 @@ const portalApp3: MashroomPortalApp = {
 };
 
 let applyPortalAppConfigToPortalApp: string | undefined;
-const portalAppConfig1: MashroomPortalAppConfig = {
+const portalAppCEnhancement1: MashroomPortalAppEnhancement = {
     name: 'Test Portal App Config',
     description: null,
     order: 1000,
@@ -188,7 +188,7 @@ const portalAppConfig1: MashroomPortalAppConfig = {
 
 const pluginRegistry: any = {
     portalApps: [portalApp1, portalApp2, portalApp3],
-    portalAppConfigs: [portalAppConfig1],
+    portalAppEnhancements: [portalAppCEnhancement1],
 };
 
 const pluginContext: any = {

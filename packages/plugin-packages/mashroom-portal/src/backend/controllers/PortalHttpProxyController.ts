@@ -6,7 +6,7 @@ import context from '../context/global-portal-context';
 import {calculatePermissions, getUser, isProxyAccessPermitted, isSitePathPermitted,} from '../utils/security-utils';
 import {portalAppContext} from '../utils/logging-utils';
 import {getSitePath} from '../utils/path-utils';
-import {getConfigPluginWithAddProxyRequestHeaders, getConfigPluginWithOverwriteProxyTargetUrl} from '../utils/config-plugin-utils';
+import {getEnhancementPluginWithAddProxyRequestHeaders, getEnhancementPluginWithOverwriteProxyTargetUrl} from '../utils/app-enhancement-utils';
 
 import type {Request, Response} from 'express';
 import type {MashroomHttpProxyService} from '@mashroom/mashroom-http-proxy/type-definitions';
@@ -75,11 +75,11 @@ export default class PortalHttpProxyController {
 
             let fullTargetUri = proxyDef.targetUri;
 
-            const appConfigPluginWithOverwriteProxyTargetUrl = getConfigPluginWithOverwriteProxyTargetUrl(portalAppName, this._pluginRegistry);
-            if (appConfigPluginWithOverwriteProxyTargetUrl) {
-                const overwriteTargetUri = appConfigPluginWithOverwriteProxyTargetUrl.plugin.overwriteProxyTargetUrl!(portalApp, proxyId, req);
+            const appEnhancementPluginWithOverwriteProxyTargetUrl = getEnhancementPluginWithOverwriteProxyTargetUrl(portalAppName, this._pluginRegistry);
+            if (appEnhancementPluginWithOverwriteProxyTargetUrl) {
+                const overwriteTargetUri = appEnhancementPluginWithOverwriteProxyTargetUrl.plugin.overwriteProxyTargetUrl!(portalApp, proxyId, req);
                 if (overwriteTargetUri) {
-                    logger.debug(`targetUri for proxy ${proxyId} of Portal App ${portalApp.name} rewritten by config plugin: ${appConfigPluginWithOverwriteProxyTargetUrl.name}:`, overwriteTargetUri);
+                    logger.debug(`targetUri for proxy ${proxyId} of Portal App ${portalApp.name} rewritten by config plugin: ${appEnhancementPluginWithOverwriteProxyTargetUrl.name}:`, overwriteTargetUri);
                     fullTargetUri = overwriteTargetUri;
                 }
             }
@@ -90,11 +90,11 @@ export default class PortalHttpProxyController {
 
             const headers: Record<string, string> = {};
 
-            const appConfigPluginWithAddProxyRequestHeaders = getConfigPluginWithAddProxyRequestHeaders(portalAppName, this._pluginRegistry);
-            if (appConfigPluginWithAddProxyRequestHeaders) {
-                const additionalHeaders = appConfigPluginWithAddProxyRequestHeaders.plugin.addProxyRequestHeaders!(portalApp, proxyId, req);
+            const appEnhancementPluginWithAddProxyRequestHeaders = getEnhancementPluginWithAddProxyRequestHeaders(portalAppName, this._pluginRegistry);
+            if (appEnhancementPluginWithAddProxyRequestHeaders) {
+                const additionalHeaders = appEnhancementPluginWithAddProxyRequestHeaders.plugin.addProxyRequestHeaders!(portalApp, proxyId, req);
                 if (additionalHeaders) {
-                    logger.debug(`Additional headers to proxy request to ${fullTargetUri} for Portal App ${portalApp.name} added by config plugin ${appConfigPluginWithAddProxyRequestHeaders.name}:`, additionalHeaders);
+                    logger.debug(`Additional headers to proxy request to ${fullTargetUri} for Portal App ${portalApp.name} added by config plugin ${appEnhancementPluginWithAddProxyRequestHeaders.name}:`, additionalHeaders);
                     Object.assign(headers, additionalHeaders);
                 }
             }

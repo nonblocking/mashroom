@@ -52,7 +52,7 @@ export default class MashroomDefaultPluginPackageDefinitionBuilder implements Ma
         }
 
         if (!definition) {
-            this._logger.warn(`No default plugin definition found in: ${packageUrl}. Neither does package.json contain a "mashroom" property nor does an external plugin definition file exist. This could be an error our an additional "plugin-package-definition-builder" plugin is required.`);
+            this._logger.warn(`No default plugin definition found in: ${packageUrl}. Neither does package.json contain a "mashroom" property nor does an external plugin definition file exist. This could be an error or an additional "plugin-package-definition-builder" plugin is required.`);
             return null;
         }
         if (!definition.plugins || !Array.isArray(definition.plugins)) {

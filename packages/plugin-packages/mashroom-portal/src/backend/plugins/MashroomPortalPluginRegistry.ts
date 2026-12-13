@@ -7,7 +7,6 @@ import type {
     MashroomPortalTheme,
     MashroomPortalPageEnhancement,
     MashroomPortalAppEnhancement,
-    MashroomPortalAppConfig,
 } from '../../../type-definitions';
 import type {
     MashroomPortalPluginRegistry as MashroomPortalPluginRegistryType,
@@ -21,7 +20,6 @@ export default class MashroomPortalPluginRegistry implements MashroomPortalPlugi
     private _layouts: Array<MashroomPortalLayout>;
     private _portalPageEnhancements: Array<MashroomPortalPageEnhancement>;
     private _portalAppEnhancements: Array<MashroomPortalAppEnhancement>;
-    private _portalAppConfigs: Array<MashroomPortalAppConfig>;
     private _registerListeners: Array<MashroomPortalRegisterListener>;
 
     constructor() {
@@ -30,7 +28,6 @@ export default class MashroomPortalPluginRegistry implements MashroomPortalPlugi
         this._layouts = [];
         this._portalPageEnhancements = [];
         this._portalAppEnhancements = [];
-        this._portalAppConfigs = [];
         this._registerListeners = [];
     }
 
@@ -99,19 +96,6 @@ export default class MashroomPortalPluginRegistry implements MashroomPortalPlugi
         }
     }
 
-    registerPortalAppConfig(portalAppConfig: MashroomPortalAppConfig) {
-        this.unregisterPortalAppConfig(portalAppConfig.name);
-        this._portalAppConfigs.push(portalAppConfig);
-        this._registerListeners.forEach(listener => listener('portal-app-config', portalAppConfig));
-    }
-
-    unregisterPortalAppConfig(name: string) {
-        const idx = this._portalAppConfigs.findIndex((holder) => holder.name === name);
-        if (idx !== -1) {
-            this._portalAppConfigs.splice(idx, 1);
-        }
-    }
-
     addRegisterListener(listener: MashroomPortalRegisterListener) {
         this._registerListeners.push(listener);
     }
@@ -140,7 +124,4 @@ export default class MashroomPortalPluginRegistry implements MashroomPortalPlugi
         return readonlyUtils.cloneAndFreezeArray(this._portalAppEnhancements);
     }
 
-    get portalAppConfigs(): Readonly<Array<MashroomPortalAppConfig>> {
-        return readonlyUtils.cloneAndFreezeArray(this._portalAppConfigs);
-    }
 }

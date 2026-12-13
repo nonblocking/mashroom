@@ -24,7 +24,6 @@ export type MashroomPlugins1 =
   | MashroomPortalLayoutsPluginDefinition
   | MashroomPortalPageEnhancementPluginDefinition
   | MashroomPortalAppEnhancementPluginDefinition
-  | MashroomPortalAppConfigPluginDefinition
   | MashroomSecurityProviderPluginDefinition
   | MashroomSessionStoreProviderPluginDefinition
   | MashroomStorageProviderPluginDefinition
@@ -646,24 +645,9 @@ export interface MashroomPortalAppEnhancementPluginDefinition {
   portalCustomClientServices?: {
     [k: string]: JavaScriptIdentifier | undefined;
   };
-  defaultConfig?: {};
-}
-export interface MashroomPortalAppConfigPluginDefinition {
-  name: string;
-  description?: string;
-  tags?: string[];
-  /**
-   * Required plugins
-   */
-  requires?: string[];
-  type: "portal-app-config";
-  /**
-   * Optional script that exports MashroomPortalAppConfigPluginBootstrapFunction
-   */
-  bootstrap: string;
   defaultConfig?: {
     /**
-     * The order of the config plugin - the higher the less likely it will considered (Default: 1000)
+     * The order of the enhancement plugin - the higher the less likely it will considered (Default: 1000)
      */
     order?: number;
   };

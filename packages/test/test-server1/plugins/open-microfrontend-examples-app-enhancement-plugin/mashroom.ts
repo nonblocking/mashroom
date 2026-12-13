@@ -3,9 +3,9 @@ import type {MashroomPlugins} from '@mashroom/mashroom-json-schemas/type-definit
 const pluginDefinition: MashroomPlugins = {
     plugins: [
         {
-            name: 'OpenMicrofrontends Examples Config Plugin',
-            type: 'portal-app-config',
-            bootstrap: './configPlugin.ts',
+            name: 'OpenMicrofrontends Examples App Enhancement Plugin',
+            type: 'portal-app-enhancement',
+            bootstrap: './appEnhancementPlugin.ts',
         },
     ]
 }

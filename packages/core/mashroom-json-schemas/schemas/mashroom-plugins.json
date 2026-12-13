@@ -1208,58 +1208,18 @@
                     "description": "A map of client services that should be injected in the clientServices object the Portal Apps receive.\nThe value needs to be an existing global variable on the page (in window)"
                 },
                 "defaultConfig": {
-                    "type": "object"
-                }
-            },
-            "required": [
-                "name",
-                "type"
-            ],
-            "additionalProperties": false
-        },
-        "MashroomPortalAppConfigPluginDefinition": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "tags": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "requires": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "description": "Required plugins"
-                },
-                "type": {
-                    "const": "portal-app-config"
-                },
-                "bootstrap": {
-                    "$ref": "#/definitions/PackageRelativePath",
-                    "description": "Optional script that exports MashroomPortalAppConfigPluginBootstrapFunction"
-                },
-                "defaultConfig": {
                     "type": "object",
                     "properties": {
                         "order": {
                             "type": "integer",
-                            "description": "The order of the config plugin - the higher the less likely it will considered (Default: 1000)"
+                            "description": "The order of the enhancement plugin - the higher the less likely it will considered (Default: 1000)"
                         }
                     }
                 }
             },
             "required": [
                 "name",
-                "type",
-                "bootstrap"
+                "type"
             ],
             "additionalProperties": false
         },
@@ -1485,9 +1445,6 @@
                 },
                 {
                     "$ref": "#/definitions/MashroomPortalAppEnhancementPluginDefinition"
-                },
-                {
-                    "$ref": "#/definitions/MashroomPortalAppConfigPluginDefinition"
                 },
                 {
                     "$ref": "#/definitions/MashroomSecurityProviderPluginDefinition"

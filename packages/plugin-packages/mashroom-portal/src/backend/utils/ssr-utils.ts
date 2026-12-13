@@ -6,7 +6,7 @@ import {SERVER_SIDE_RENDERED_EMBEDDED_APP_INSTANCE_ID_PREFIX} from '../constants
 import {getUser, isAppPermitted} from './security-utils';
 import {getResourceAsString} from './resource-utils';
 import {createPortalAppSetup} from './create-portal-app-setup';
-import {getConfigPluginWithAddSSRRouteRequestHeaders} from './config-plugin-utils';
+import {getEnhancementPluginWithAddSSRRouteRequestHeaders} from './app-enhancement-utils';
 
 import type {MashroomLogger} from '@mashroom/mashroom/type-definitions';
 import type {Request} from 'express';
@@ -121,11 +121,11 @@ const renderServerSideWithCache = async (pluginName: string, portalApp: Mashroom
             'Content-Type': 'application/json'
         };
 
-        const configPluginWithAddSSRRouteRequestHeaders = getConfigPluginWithAddSSRRouteRequestHeaders(portalApp.name, pluginRegistry);
-        if (configPluginWithAddSSRRouteRequestHeaders) {
-            const additionalHeaders = configPluginWithAddSSRRouteRequestHeaders.plugin.addSSRRouteRequestHeaders!(portalApp, req);
+        const appEnhancementPluginWithAddSSRRouteRequestHeaders = getEnhancementPluginWithAddSSRRouteRequestHeaders(portalApp.name, pluginRegistry);
+        if (appEnhancementPluginWithAddSSRRouteRequestHeaders) {
+            const additionalHeaders = appEnhancementPluginWithAddSSRRouteRequestHeaders.plugin.addSSRRouteRequestHeaders!(portalApp, req);
             if (additionalHeaders) {
-                logger.debug(`Additional headers to SSR request to ${ssrInitialHtmlUrl} for Portal App ${portalApp.name} added by config plugin ${configPluginWithAddSSRRouteRequestHeaders.name}:`, additionalHeaders);
+                logger.debug(`Additional headers to SSR request to ${ssrInitialHtmlUrl} for Portal App ${portalApp.name} added by config plugin ${appEnhancementPluginWithAddSSRRouteRequestHeaders.name}:`, additionalHeaders);
                 Object.assign(headers, additionalHeaders);
             }
         }

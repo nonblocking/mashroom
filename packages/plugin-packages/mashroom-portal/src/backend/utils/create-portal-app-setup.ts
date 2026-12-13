@@ -8,7 +8,11 @@ import {
 import {getFrontendApiBasePath, getFrontendResourcesBasePath} from './path-utils';
 import {calculatePermissions} from './security-utils';
 import {getVersionHash} from './cache-utils';
-import {getConfigPluginWithRewriteImportMap} from './config-plugin-utils';
+import {
+    getEnhancementPluginsWithEnhancePortalAppSetup,
+    getEnhancementPluginWithRewriteImportMap
+} from './app-enhancement-utils';
+import {createRandomAppInstanceId} from './id-utils';
 
 import type {Request} from 'express';
 import type {MashroomPluginConfig} from '@mashroom/mashroom/type-definitions';
@@ -42,15 +46,15 @@ const enhancePortalAppSetup = async (portalAppSetup: MashroomPortalAppSetup, por
     const logger = req.pluginContext.loggerFactory('mashroom.portal');
     let enhancedAppSetup = portalAppSetup;
 
-    const enhancements = pluginRegistry.portalAppEnhancements;
-    for (let i = 0; i < enhancements.length; i++) {
+    const enhancementPluginsWithEnhancePortalAppSetup = getEnhancementPluginsWithEnhancePortalAppSetup(portalApp.name, pluginRegistry);
+    for (let i = 0; i < enhancementPluginsWithEnhancePortalAppSetup.length; i++) {
         try {
-            const plugin = enhancements[i].plugin;
+            const plugin = enhancementPluginsWithEnhancePortalAppSetup[i].plugin;
             if (plugin) {
-                enhancedAppSetup = await plugin.enhancePortalAppSetup(enhancedAppSetup, portalApp, req);
+                enhancedAppSetup = await plugin.enhancePortalAppSetup!(enhancedAppSetup, portalApp, req);
             }
         } catch (e) {
-            logger.warn(`Calling Portal App enhancer ${enhancements[i].name} failed!`, e);
+            logger.warn(`Calling Portal App enhancer ${enhancementPluginsWithEnhancePortalAppSetup[i].name} failed!`, e);
         }
     }
 
@@ -73,12 +77,12 @@ export const createPortalAppSetup = async (portalApp: MashroomPortalApp,
 
     let resources = portalApp.resources;
     if (resources.moduleSystem === 'SystemJS') {
-        const configPluginWithRewriteImportMap = getConfigPluginWithRewriteImportMap(portalApp.name, pluginRegistry);
-        if (configPluginWithRewriteImportMap) {
-            const updatedImportMap = configPluginWithRewriteImportMap.plugin.rewriteImportMap!(portalApp, req);
+        const appEnhancementPluginWithRewriteImportMap = getEnhancementPluginWithRewriteImportMap(portalApp.name, pluginRegistry);
+        if (appEnhancementPluginWithRewriteImportMap) {
+            const updatedImportMap = appEnhancementPluginWithRewriteImportMap.plugin.rewriteImportMap!(portalApp, req);
             if (updatedImportMap) {
                 const logger = req.pluginContext.loggerFactory('mashroom.portal');
-                logger.debug(`Import map for Portal App '${portalApp.name} rewritten by config plugin: ${configPluginWithRewriteImportMap.name}:`, updatedImportMap);
+                logger.debug(`Import map for Portal App '${portalApp.name} rewritten by config plugin: ${appEnhancementPluginWithRewriteImportMap.name}:`, updatedImportMap);
                 resources = {
                     ...resources,
                     importMap: updatedImportMap,
@@ -105,7 +109,8 @@ export const createPortalAppSetup = async (portalApp: MashroomPortalApp,
     const appConfig = {...portalApp.defaultAppConfig, ...portalAppInstance?.appConfig ?? {}, ...overrideAppConfig ?? {}};
 
     const portalAppSetup: MashroomPortalAppSetup = {
-        appId: portalAppInstance?.instanceId || randomUUID(),
+        // TOOD
+        appId: portalAppInstance?.instanceId || createRandomAppInstanceId(),
         pluginName: portalApp.name,
         title: portalApp.title ? i18nService.translate(req, portalApp.title) : null,
         version: portalApp.version,

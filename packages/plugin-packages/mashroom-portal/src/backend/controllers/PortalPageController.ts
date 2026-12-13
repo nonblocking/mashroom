@@ -2,6 +2,7 @@
 import {randomUUID} from 'node:crypto';
 import {findPortalAppInstanceOnPage} from '../utils/model-utils';
 import {getPortalAppResourceKey, isAdmin} from '../utils/security-utils';
+import {createRandomAppInstanceId} from '../utils/id-utils';
 
 import type {Request, Response} from 'express';
 import type {
@@ -304,7 +305,7 @@ export default class PortalPageController {
 
             const appConfig = {...portalApp.defaultAppConfig || {}, ...data.appConfig || {}};
 
-            const instanceId = randomUUID();
+            const instanceId = createRandomAppInstanceId();
             const instance = {
                 pluginName: data.pluginName,
                 instanceId

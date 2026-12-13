@@ -1,11 +1,13 @@
-import type {MashroomPortalAppConfigPlugin, MashroomPortalAppConfigPluginBootstrapFunction} from '@mashroom/mashroom-portal/type-definitions';
+import type {MashroomPortalAppEnhancementPlugin, MashroomPortalAppEnhancementPluginBootstrapFunction} from '@mashroom/mashroom-portal/type-definitions';
 
-const plugin1: MashroomPortalAppConfigPlugin = {
+const plugin1: MashroomPortalAppEnhancementPlugin = {
     applyTo(portalAppName: string): boolean {
         return ['OpenMicrofrontends Example API Proxy with Security', 'OpenMicrofrontends Example SSR'].includes(portalAppName);
     },
-    overwriteProxyTargetUrl(portalApp, proxyId) {
+    overwriteProxyTargetUrl(portalApp, proxyId, request) {
+        request.pluginContext.loggerFactory('OpenMicrofrontend')
         if (proxyId === 'chuckNorrisJoke') {
+
             return 'https://api.chucknorris.io/jokes/random';
         }
     },
@@ -35,7 +37,7 @@ const plugin1: MashroomPortalAppConfigPlugin = {
     }
 };
 
-const bootstrap: MashroomPortalAppConfigPluginBootstrapFunction = () => {
+const bootstrap: MashroomPortalAppEnhancementPluginBootstrapFunction = () => {
     return plugin1;
 };
 

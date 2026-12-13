@@ -115,7 +115,6 @@ const user1: MashroomSecurityUser = {
 
 const pluginRegistry: any = {
     portalAppEnhancements: [],
-    portalAppConfigs: [],
 };
 
 const pluginRegistry2: any = {
@@ -129,8 +128,8 @@ const pluginRegistry2: any = {
                 };
             }
         }
-    }],
-    portalAppConfigs: [{
+    },
+    {
         name: 'Test Portal App Config 1',
         plugin: {
             applyTo: (portalAppName: string) => portalAppName === 'Test Portal App 2',
@@ -432,7 +431,7 @@ describe('create-portal-app-setup', () => {
         });
     });
 
-    it('applies Portal App config plugins', async () => {
+    it('applies Portal App enhancement plugins', async () => {
         const req: any = {
             params: {
                 sitePath: 'site1',

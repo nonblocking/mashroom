@@ -1,10 +1,10 @@
-import {getConfigPluginWithOverwriteProxyTargetUrl} from '../../../src/backend/utils/config-plugin-utils';
+import {getEnhancementPluginWithOverwriteProxyTargetUrl} from '../../../src/backend/utils/app-enhancement-utils';
 
-describe('config-plugin-utils', () => {
+describe('app-enhancement-utils', () => {
 
     it('considers the order property of the plugin', async () => {
         const pluginRegistry: any = {
-            portalAppConfigs: [{
+            portalAppEnhancements: [{
                 name: '1',
                 order: 100,
                 plugin: {
@@ -27,7 +27,7 @@ describe('config-plugin-utils', () => {
             }]
         };
 
-        const plugin = getConfigPluginWithOverwriteProxyTargetUrl('Portal App 1', pluginRegistry);
+        const plugin = getEnhancementPluginWithOverwriteProxyTargetUrl('Portal App 1', pluginRegistry);
 
         expect(plugin).toBeTruthy();
         expect(plugin!.name).toBe('3');

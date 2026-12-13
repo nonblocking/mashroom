@@ -4,6 +4,7 @@
 ## [unreleased]
 
  * Reduced the default TTL of all session storage providers to 2h (determines how long session can live)
+ * Portal: merged *portal-app-config* plugin type into *portal-app-enhancement* because it basically has the same purpose
 
 ## 3.0.0-alpha.2 (November 13, 2026)
 

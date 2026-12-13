@@ -632,11 +632,17 @@ export type MashroomPortalAppEnhancement = {
     /**
      * Custom services that should be added to MashroomPortalClientServices (the third argument of the portal app bootstrap).
      * Can also overwrite an existing one.
-     * The value refers to global variable (in window)
+     * The value refers to global variable (in window).
+     *
+     * Keep in mind that these services are added to all Portal Apps.
      */
-    readonly portalCustomClientServices: {
+    readonly portalCustomClientServices?: {
         [customService: string]: string;
     };
+    /**
+     * The order of this plugin, the higher it es the later the resources are added to the page
+     */
+    readonly order: number;
     /**
      * The actual plugin
      */
@@ -645,35 +651,14 @@ export type MashroomPortalAppEnhancement = {
 
 export interface MashroomPortalAppEnhancementPlugin {
     /**
+     * Return true if the config should be applied to the given Portal App.
+     * Optional, if not set every Portal App will be considered.
+     */
+    applyTo?(portalAppName: string): boolean;
+    /**
      * Enhance the portalAppSetup object passed as the first argument (if necessary)
      */
-    enhancePortalAppSetup: (portalAppSetup: MashroomPortalAppSetup, portalApp: MashroomPortalApp, request: Request) => Promise<MashroomPortalAppSetup>;
-}
-
-export type MashroomPortalAppConfig = {
-    /**
-     * Config plugin name
-     */
-    readonly name: string;
-    /**
-     * Config plugin description
-     */
-    readonly description: string | undefined | null;
-    /**
-     * The order of this plugin, the higher it es the later the resources are added to the page
-     */
-    readonly order: number;
-    /**
-     * The actual plugin
-     */
-    readonly plugin: MashroomPortalAppConfigPlugin;
-}
-
-export interface MashroomPortalAppConfigPlugin {
-    /**
-     * Return true if the config should be applied to the given Portal App
-     */
-    applyTo(portalAppName: string): boolean;
+    enhancePortalAppSetup?(portalAppSetup: MashroomPortalAppSetup, portalApp: MashroomPortalApp, request: Request): Promise<MashroomPortalAppSetup>;
     /**
      * Overwrite the targetUrl for a given proxyId.
      * Returning undefined keeps the original.
@@ -729,11 +714,6 @@ export interface MashroomPortalService {
      * Get all registered app enhancement plugins
      */
     getPortalAppEnhancements(): Readonly<Array<MashroomPortalAppEnhancement>>;
-
-    /**
-     * Get all registered portal app config plugins
-     */
-    getPortalAppConfigs(): Readonly<Array<MashroomPortalAppConfig>>;
 
     /**
      * Get all sites
@@ -1390,7 +1370,3 @@ export type MashroomPortalPageEnhancementPluginBootstrapFunction = (pluginName: 
 
 export type MashroomPortalAppEnhancementPluginBootstrapFunction = (pluginName: string, pluginConfig: MashroomPluginConfig, contextHolder: MashroomPluginContextHolder)
     => MashroomPortalAppEnhancementPlugin;
-
-// portal-app-config
-export type MashroomPortalAppConfigPluginBootstrapFunction = (pluginName: string, pluginConfig: MashroomPluginConfig, contextHolder: MashroomPluginContextHolder)
-    => MashroomPortalAppConfigPlugin;

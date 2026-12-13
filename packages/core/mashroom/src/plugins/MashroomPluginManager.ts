@@ -220,7 +220,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
     private async _addOrUpdatePackageUrl(scannerName: string, url: URL, scannerHints: Record<string, any> = {}) {
         let potentialPackage = this._potentialPackages.find(pu => pu.url.toString() === url.toString());
         if (potentialPackage?.status === 'processing') {
-            // Already processing, ignore this updated
+            // Already processing, ignore this update
             return;
         }
 

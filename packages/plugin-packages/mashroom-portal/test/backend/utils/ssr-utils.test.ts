@@ -111,8 +111,7 @@ const pluginContext: any = {
 };
 
 const pluginRegistry: any = {
-    portalAppEnhancements: [],
-    portalAppConfigs: [{
+    portalAppEnhancements: [{
         name: 'Test App 5 Config',
         plugin: {
             applyTo: (name: string) => name === 'Test App 5',
@@ -212,7 +211,7 @@ describe('ssr-utils', () => {
         });
     });
 
-    it('considers config plugins when fetching the initial SSR HTML', async () => {
+    it('considers enhancement plugins when fetching the initial SSR HTML', async () => {
         let headers;
 
         nock('http://localhost:2345')

@@ -5,7 +5,7 @@ const pluginDefinition: MashroomPlugins = {
         {
             name: 'OpenMicrofrontends Examples Config Plugin',
             type: 'portal-app-config',
-            bootstrap: './configPlugin.ts',
+            bootstrap: './appEnhancementPlugin.ts',
         },
     ]
 }

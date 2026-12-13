@@ -1,7 +1,7 @@
 
 import context from '../context/global-portal-context';
 import {findSiteByPath} from './model-utils';
-import {getConfigPluginWithDetermineRolePermissions} from './config-plugin-utils';
+import {getEnhancementPluginWithDetermineRolePermissions} from './app-enhancement-utils';
 
 import type {Request, Response} from 'express';
 import type {MashroomLogger} from '@mashroom/mashroom/type-definitions';
@@ -133,12 +133,12 @@ export const isProxyAccessPermitted = async (req: Request, restProxyDef: Mashroo
 export const calculatePermissions = async (portalApp: MashroomPortalApp, pluginRegistry: MashroomPortalPluginRegistry, user: MashroomSecurityUser | undefined | null, req: Request): Promise<MashroomPortalAppUserPermissions> => {
     const permissions: Writable<MashroomPortalAppUserPermissions> = {};
 
-    const configPluginWithDetermineRolePermissions = getConfigPluginWithDetermineRolePermissions(portalApp.name, pluginRegistry);
-    if (configPluginWithDetermineRolePermissions) {
-        const permissions = await configPluginWithDetermineRolePermissions.plugin.determineRolePermissions!(portalApp, user ?? null, req);
+    const appEnhancementPluginWithDetermineRolePermissions = getEnhancementPluginWithDetermineRolePermissions(portalApp.name, pluginRegistry);
+    if (appEnhancementPluginWithDetermineRolePermissions) {
+        const permissions = await appEnhancementPluginWithDetermineRolePermissions.plugin.determineRolePermissions!(portalApp, user ?? null, req);
         if (permissions) {
             const logger = req.pluginContext.loggerFactory('mashroom.portal');
-            logger.debug(`Role permissions for Portal App ${portalApp.name} calculated by config plugin ${configPluginWithDetermineRolePermissions.name}:`, permissions);
+            logger.debug(`Role permissions for Portal App ${portalApp.name} calculated by config plugin ${appEnhancementPluginWithDetermineRolePermissions.name}:`, permissions);
             return permissions;
         }
     }

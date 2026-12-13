@@ -26,7 +26,9 @@ export default class PortalAppEnhancementPluginLoader implements MashroomPluginL
     }
 
     generateMinimumConfig(plugin: MashroomPlugin): MashroomPluginConfig {
-        return {};
+        return {
+            order: 1000,
+        };
     }
 
     async load(plugin: MashroomPlugin, config: MashroomPluginConfig, contextHolder: MashroomPluginContextHolder): Promise<void> {
@@ -42,6 +44,7 @@ export default class PortalAppEnhancementPluginLoader implements MashroomPluginL
             name: plugin.name,
             description: plugin.description,
             portalCustomClientServices,
+            order: config.order,
             plugin: enhancementPlugin,
         };
 

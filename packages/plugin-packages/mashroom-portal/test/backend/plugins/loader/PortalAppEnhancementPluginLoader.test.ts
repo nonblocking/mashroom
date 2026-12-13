@@ -40,10 +40,13 @@ describe('PortalAppEnhancementPluginLoader', () => {
         const loader = new PortalAppEnhancementPluginLoader(registry, loggingUtils.dummyLoggerFactory);
 
         const context: any = {};
-        await loader.load(pageEnhancementPlugin, {}, context);
+        await loader.load(pageEnhancementPlugin, {
+            order: 222,
+        }, context);
 
         expect(registry.portalAppEnhancements.length).toBe(1);
         expect(registry.portalAppEnhancements[0].name).toBe('Portal App Enhancement 1');
+        expect(registry.portalAppEnhancements[0].order).toBe(222);
     });
 
 });

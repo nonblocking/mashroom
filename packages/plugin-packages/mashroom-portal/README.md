@@ -1274,9 +1274,14 @@ export default bootstrap;
 
 ### portal-app-enhancement
 
-This plugin type allows updating or rewriting the _portalAppSetup_ that is passed to Portal Apps at startup.
-This can be used to add extra config or user properties from a context.
-Additionally, this plugin allows passing extra _clientServices_ to Portal Apps or replacing one of the default ones.
+This plugin allows you to enhance Portal Apps in many ways. You can use it:
+
+ * Update or rewrite the _portalAppSetup_ that is passed to Portal Apps (e.g. to add extra config or user properties)
+ * To add extra _clientServices_ passed to Portal Apps
+ * Add security headers to backend requests (via proxy)
+ * Rewrite backend URLs
+ * Determine role permissions based on some external security system
+ * Rewrite Import Maps
 
 To register a new portal-app-enhancement plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
 
@@ -1289,6 +1294,9 @@ To register a new portal-app-enhancement plugin, create a plugin definition (mas
             "bootstrap": "./dist/mashroom-bootstrap.js",
             "portalCustomClientServices": {
                 "customService": "MY_CUSTOM_SERVICE"
+            },
+            "defaultConfig": {
+                "order": 222
             }
         }
     ]
@@ -1296,8 +1304,9 @@ To register a new portal-app-enhancement plugin, create a plugin definition (mas
 ```
 
  * _bootstrap_: Path to the script that contains the bootstrap for the plugin (could be omitted if portalCustomClientServices is used)
- * _portalCustomClientServices_: A map of client services that should be injected in the _clientServices_ object the
+ * _portalCustomClientServices_: An (optional) map of client services that should be injected in the _clientServices_ object the
   Portal Apps receive. The value (in this example MY_CUSTOM_SERVICE) needs to be an existing global variable on the page (in _window_).
+ * _defaultConfig.order_:
 
 The bootstrap returns the actual enhancer plugin:
 
@@ -1317,60 +1326,14 @@ The plugin has to implement the following interface:
 ```ts
 export interface MashroomPortalAppEnhancementPlugin {
     /**
+     * Return true if the config should be applied to the given Portal App.
+     * Optional, if not set every Portal App will be considered.
+     */
+    applyTo?(portalAppName: string): boolean;
+    /**
      * Enhance the portalAppSetup object passed as the first argument (if necessary)
      */
-    enhancePortalAppSetup: (portalAppSetup: MashroomPortalAppSetup, portalApp: MashroomPortalApp, request: Request) => Promise<MashroomPortalAppSetup>;
-}
-```
-
-### portal-app-config
-
-This plugin type allows configuring a registered *Portal App*, in particular:
-
- * Add security headers to backend requests (via proxy)
- * Rewrite backend URLs
- * Determine role permissions based on some external security system
- * Rewrite Import Maps
-
-To register a new portal-app-config plugin, create a plugin definition (mashroom.\[json,ts,js,yaml\]) like this:
-
-```json
-{
-    "plugins": [
-        {
-            "name": "My Portal App Config",
-            "type": "portal-app-config",
-            "bootstrap": "./dist/mashroom-bootstrap.js",
-            "defaultConfig": {
-            }
-        }
-    ]
-}
-```
-
-* _bootstrap_: Path to the script that contains the bootstrap for the plugin
-* _defaultConfig.order_: The order of the plugin - the higher it is the less likely it will be considered (Default: 1000)
-
-The bootstrap returns the actual config plugin:
-
-```ts
-import type {MashroomPortalAppConfigPluginBootstrapFunction} from '@mashroom/mashroom-portal/type-definitions';
-
-const bootstrap: MashroomPortalAppConfigPluginBootstrapFunction = () => {
-    return new MyPortalAppConfigPlugin();
-};
-
-export default bootstrap;
-```
-
-The plugin has to implement the following interface:
-
-```ts
-export interface MashroomPortalAppConfigPlugin {
-    /**
-     * Return true if the config should be applied to the given Portal App
-     */
-    applyTo(portalAppName: string): boolean;
+    enhancePortalAppSetup?(portalAppSetup: MashroomPortalAppSetup, portalApp: MashroomPortalApp, request: Request): Promise<MashroomPortalAppSetup>;
     /**
      * Overwrite the targetUrl for a given proxyId.
      * Returning undefined keeps the original.

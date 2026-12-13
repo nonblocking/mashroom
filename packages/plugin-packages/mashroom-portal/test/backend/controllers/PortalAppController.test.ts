@@ -184,7 +184,7 @@ const page1: MashroomPortalPage = {
 const portalAppEnhancement1: MashroomPortalAppEnhancement = {
     name: 'Test Enhancement 1',
     description: null,
-    portalCustomClientServices: {},
+    order: 1000,
     plugin: {
         enhancePortalAppSetup: (portalAppSetup, portalApp, req) => Promise.resolve({
             ...portalAppSetup,
@@ -199,7 +199,7 @@ const portalAppEnhancement1: MashroomPortalAppEnhancement = {
 const portalAppEnhancement2: MashroomPortalAppEnhancement = {
     name: 'Test Enhancement 2',
     description: null,
-    portalCustomClientServices: {},
+    order: 1000,
     plugin: {
         enhancePortalAppSetup: (portalAppSetup, portalApp, req) => Promise.resolve({
             ...portalAppSetup,
