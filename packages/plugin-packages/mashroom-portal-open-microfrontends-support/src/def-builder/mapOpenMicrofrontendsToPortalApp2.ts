@@ -57,7 +57,7 @@ export default async (packageUrl: URL, scannerHints: MashroomPluginScannerHints,
     }
 
     const meta: MashroomPluginPackageMeta = {
-        name: scannerHints.packageName ?? packageUrl.hostname,
+        name: scannerHints.packageName ?? packageUrl.toString(),
         version: scannerHints.packageVersion ?? buildManifestVersion ?? String(Date.now()),
         description: info?.description ?? null,
         homepage: null,
@@ -97,7 +97,7 @@ export default async (packageUrl: URL, scannerHints: MashroomPluginScannerHints,
             Object.keys(apiProxies).forEach((proxyName) => {
                 const apiProxy = apiProxies![proxyName];
                 if (apiProxy.security) {
-                    unsupportedFeatureMessages.push(`Microfrontend "${name}": apiProxy "${proxyName}" requires security: You have to define an additional "portal-app-config" plugin.`);
+                    unsupportedFeatureMessages.push(`Microfrontend "${name}": apiProxy "${proxyName}" requires security: You have to define an additional "portal-app-enhancement" plugin.`);
                 }
                 if ('path' in apiProxy) {
                     proxies![proxyName] = {
@@ -107,7 +107,7 @@ export default async (packageUrl: URL, scannerHints: MashroomPluginScannerHints,
                 } else {
                     const targets = apiProxy.targets;
                     if (targets && Array.isArray(targets)) {
-                        unsupportedFeatureMessages.push(`Microfrontend "${name}": apiProxy "${proxyName}" has multiple possible targets, choosing: ${targets[0].url}. Define an additional "portal-app-config" plugin to select the correct one.`);
+                        unsupportedFeatureMessages.push(`Microfrontend "${name}": apiProxy "${proxyName}" has multiple possible targets, choosing: ${targets[0].url}. Define an additional "portal-app-enhancement" plugin to select the correct one.`);
                         proxies![proxyName] = {
                             targetUri: targets[0].url,
                             restrictToRoles: proxiesRestrictToRoles?.[proxyName],
@@ -119,10 +119,10 @@ export default async (packageUrl: URL, scannerHints: MashroomPluginScannerHints,
             });
         }
         if (ssr?.security) {
-            unsupportedFeatureMessages.push(`Microfrontend "${name}": Requires security for the SSR route. This requires an additional "portal-app-config" plugin.`);
+            unsupportedFeatureMessages.push(`Microfrontend "${name}": Requires security for the SSR route. This requires an additional "portal-app-enhancement" plugin.`);
         }
         if (userPermissions?.provided) {
-            unsupportedFeatureMessages.push(`Microfrontend "${name}": Found a userPermissions provider. This requires an additional "portal-app-config" plugin.`);
+            unsupportedFeatureMessages.push(`Microfrontend "${name}": Found a userPermissions provider. This requires an additional "portal-app-enhancement" plugin.`);
         }
 
         const portalApp2: MashroomPlugins['plugins'][number] = {

@@ -27,7 +27,7 @@ version: 2.1.3
             description: 'Example definition of microfrontends for testing',
             homepage: null,
             license: null,
-            name: 'localhost',
+            name: 'http://localhost:1234/',
             version: '2.1.3'
         });
         expect(definition.definition).toEqual({
