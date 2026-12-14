@@ -1,3 +1,5 @@
+import {isAbsolute} from 'path';
+
 let _logMessagePort;
 
 export async function initialize({ logMessagePort }) {
@@ -8,7 +10,7 @@ export async function resolve(specifier, context, next) {
     const cleanSpecifier = specifier.split('?')[0];
 
     // Ignore modules within node_modules
-    if (context.parentURL?.indexOf('/node_modules/') !== -1) {
+    if (!isAbsolute(cleanSpecifier) && context.parentURL?.indexOf('/node_modules/') !== -1) {
         return next(specifier, context);
     }
 
