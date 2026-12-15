@@ -1,5 +1,3 @@
-import {isAbsolute} from 'path';
-
 let _logMessagePort;
 
 export async function initialize({ logMessagePort }) {
@@ -9,8 +7,8 @@ export async function initialize({ logMessagePort }) {
 export async function resolve(specifier, context, next) {
     const cleanSpecifier = specifier.split('?')[0];
 
-    // Ignore modules within node_modules
-    if (!isAbsolute(cleanSpecifier) && context.parentURL?.indexOf('/node_modules/') !== -1) {
+    // Ignore modules within node_modules (except when loaded by mashroom-utils)
+    if (context.parentURL?.indexOf('/node_modules/') !== -1 && context.parentURL?.indexOf('mashroom-utils') === -1) {
         return next(specifier, context);
     }
 
