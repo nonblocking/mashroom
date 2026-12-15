@@ -1,6 +1,7 @@
 
 jest.setTimeout(10000);
 
+import os from 'os';
 import {loggingUtils} from '@mashroom/mashroom-utils';
 import {setConnectionUriAndOptions, close} from '../src/mongodb';
 import MashroomStorageCollectionMongoDB from '../src/storage/MashroomStorageCollectionMongoDB';
@@ -22,7 +23,9 @@ type Test = {
 describe('MashroomStorageCollectionMongoDB', () => {
 
     beforeAll(async () => {
-        await setConnectionUriAndOptions(process.env.MONGO_URL || '', {});
+        await setConnectionUriAndOptions(process.env.MONGO_URL || '', {
+            runtimeAdapters: {os}
+        });
     });
 
     afterAll(async () => {
