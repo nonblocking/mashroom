@@ -175,7 +175,8 @@ const renderServerSideWithCache = async (pluginName: string, portalApp: Mashroom
     } else if (htmlOrSSRRenderResult && 'html' in htmlOrSSRRenderResult) {
         html = htmlOrSSRRenderResult.html;
         if (typeof htmlOrSSRRenderResult.injectHeadScript === 'string') {
-            injectHeadScript.push(htmlOrSSRRenderResult.injectHeadScript);
+            // Escape <, otherwise a "</script>" in the server-side state (e.g. in the username) would break out of the script element (XSS)
+            injectHeadScript.push(htmlOrSSRRenderResult.injectHeadScript.replace(/</g, '\\u003c '));
         }
         embeddedApps = htmlOrSSRRenderResult.embeddedApps ?? [];
     }

@@ -57,6 +57,10 @@ const portalApps = [
         name: 'Test App 5',
         ssrInitialHtmlUrl: 'http://localhost:2345/ssr-test',
     },
+    {
+        name: 'Test App 6',
+        ssrBootstrap: `${__dirname}/ssr-bootstrap3.js`,
+    },
 ];
 
 portalApps.forEach((app) => context.pluginRegistry.registerPortalApp(app as any));
@@ -167,6 +171,23 @@ describe('ssr-utils', () => {
         expect(renderResult).toEqual({
             html: '<p>server side rendered html</p>',
             injectHeadScript: ['alert("foo")'],
+            embeddedPortalPageApps: {},
+        });
+    });
+
+    it('escapes script tags in injectHeadScript', async () => {
+        const portalAppSetup: any = {};
+        const req: any  = {
+            pluginContext,
+        };
+        const logger = loggingUtils.dummyLoggerFactory();
+
+        const renderResult = await renderServerSide('Test App 6', portalAppSetup, noopRenderEmbeddedPortalAppsFn, pluginRegistry, req, logger);
+
+        expect(renderResult).toBeTruthy();
+        expect(renderResult).toEqual({
+            html: '<p>server side rendered html</p>',
+            injectHeadScript: ['window.server_side_state = { "foo": 2, "username": "\\u003c /script>\\u003c script>alert(\\"XSS!\\");\\u003c /script>" }'],
             embeddedPortalPageApps: {},
         });
     });
