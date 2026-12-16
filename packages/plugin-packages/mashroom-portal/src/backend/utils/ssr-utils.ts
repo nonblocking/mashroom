@@ -37,9 +37,9 @@ const getCacheKey = async (pluginName: string, portalAppSetup: MashroomPortalApp
 
     let data = null;
     if (cachePolicy === 'same-config') {
-        data = `${pluginName}___${JSON.stringify(portalAppSetup.appConfig)}`;
+        data = `${pluginName}__${portalAppSetup.lang}__${JSON.stringify(portalAppSetup.appConfig)}`;
     } else if (cachePolicy === 'same-config-and-user') {
-        data = `${pluginName}__${JSON.stringify(portalAppSetup.appConfig)}__${mashroomSecurityUser?.username}`;
+        data = `${pluginName}__${portalAppSetup.lang}__${JSON.stringify(portalAppSetup.appConfig)}__${mashroomSecurityUser?.username ?? 'anonymous'}`;
     }
 
     return data ? createHash('sha256').update(data).digest('hex') : null;

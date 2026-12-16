@@ -98,7 +98,7 @@ const pluginContext: any = {
         memorycache: {
             service: {
                 get: (region: string, key: string) => {
-                    if (key === '1318d1d2a4691f35774f0706ee0ed7c0979822dbcc7982deaee0b2f635a4e5e5') {
+                    if (key === '89278dcff11995816d8e4ac91e025d6df937dd4fe6269a68ddffff1c24cbe58c') {
                         return 'content from cache';
                     }
 
@@ -305,7 +305,14 @@ describe('ssr-utils', () => {
     });
 
     it('returns the HTML from cache', async () => {
-        const portalAppSetup: any = {
+        const portalAppSetup1: any = {
+            lang: 'en',
+            appConfig: {
+                cacheTest: 1,
+            }
+        };
+        const portalAppSetup2: any = {
+            lang: 'de',
             appConfig: {
                 cacheTest: 1,
             }
@@ -314,9 +321,14 @@ describe('ssr-utils', () => {
             pluginContext,
         };
         const logger = loggingUtils.dummyLoggerFactory();
-        const html = await renderServerSide('Test App 3', portalAppSetup, noopRenderEmbeddedPortalAppsFn, pluginRegistry, req, logger);
-        expect(html).toBeTruthy();
-        expect(html).toEqual('content from cache');
+
+        const html1 = await renderServerSide('Test App 3', portalAppSetup1, noopRenderEmbeddedPortalAppsFn, pluginRegistry, req, logger);
+        const html2 = await renderServerSide('Test App 3', portalAppSetup2, noopRenderEmbeddedPortalAppsFn, pluginRegistry, req, logger);
+
+        expect(html1).toBeTruthy();
+        expect(html1).toEqual('content from cache');
+        // Different language
+        expect(html2).toBeFalsy();
     });
 
     it('renders the inline CSS styles', async () => {

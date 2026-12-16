@@ -3,6 +3,7 @@
 
 ## [unreleased]
 
+ * Portal: Added the locale to the SSR cache key because the rendered HTML might be language dependent
  * Reduced the default TTL of all session storage providers to 2h (determines how long session can live)
  * Portal: merged *portal-app-config* plugin type into *portal-app-enhancement* because it basically has the same purpose
 
