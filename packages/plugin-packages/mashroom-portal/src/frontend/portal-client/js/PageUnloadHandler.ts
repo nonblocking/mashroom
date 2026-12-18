@@ -2,13 +2,18 @@
 import { loadedPortalAppsInternal } from './MashroomPortalAppServiceImpl';
 
 /*
- * On page unload we call all willBeRemoved lifecycle hooks to give the apps the chance
+ * If the page is unloaded we call all willBeRemoved lifecycle hooks to give the Portal Apps the chance
  * to clean up or persist their state properly
  */
 export default class PageUnloadHandler {
 
     install(): void {
-        global.addEventListener('unload', () => {
+        window.addEventListener('pagehide', (event) => {
+            if (event.persisted) {
+                // The page might be restored from the bfcache, so the Portal Apps must stay intact
+                return;
+            }
+
             loadedPortalAppsInternal.forEach((loadedApp) => {
                if (loadedApp.lifecycleHooks && loadedApp.lifecycleHooks.willBeRemoved) {
                    try {

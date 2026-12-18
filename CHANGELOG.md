@@ -3,6 +3,7 @@
 
 ## [unreleased]
 
+ * Portal: Fixed the permissions policy violation error caused by an unload event handler
  * Portal: Fixed possible XSS problem when injecting the server-side state from server-side rendering into the browser
  * Portal: Added the locale to the SSR cache key because the rendered HTML might be language dependent
  * Reduced the default TTL of all session storage providers to 2h (determines how long session can live)
