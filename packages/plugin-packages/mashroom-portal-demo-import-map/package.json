@@ -8,14 +8,14 @@
     },
     "type": "module",
     "license": "MIT",
-    "version": "3.0.0-alpha.2",
+    "version": "3.0.0-alpha.3",
     "sideEffects": false,
     "files": [
         "dist/**",
         "mashroom.json"
     ],
     "devDependencies": {
-        "@mashroom/mashroom-portal": "3.0.0-alpha.2"
+        "@mashroom/mashroom-portal": "3.0.0-alpha.3"
     },
     "scripts": {
         "lint": "eslint --fix",

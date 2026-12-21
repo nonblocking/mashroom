@@ -1,10 +1,10 @@
 {
     "name": "@mashroom/mashroom-test-server7",
-    "version": "3.0.0-alpha.2",
+    "version": "3.0.0-alpha.3",
     "private": true,
     "devDependencies": {
-        "@mashroom/mashroom": "3.0.0-alpha.2",
-        "@mashroom/mashroom-json-schemas": "3.0.0-alpha.2",
+        "@mashroom/mashroom": "3.0.0-alpha.3",
+        "@mashroom/mashroom-json-schemas": "3.0.0-alpha.3",
         "log4js": "^6.9.1"
     },
     "scripts": {
