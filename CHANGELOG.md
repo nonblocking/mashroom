@@ -3,6 +3,9 @@
 
 ## [unreleased]
 
+
+## 3.0.0-alpha.3 (December 21, 2026)
+
  * Portal: Fixed the permissions policy violation error caused by an unload event handler
  * Portal: Fixed possible XSS problem when injecting the server-side state from server-side rendering into the browser
  * Portal: Added the locale to the SSR cache key because the rendered HTML might be language dependent
