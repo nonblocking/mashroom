@@ -17,6 +17,6 @@
         "@mashroom/mashroom-portal-bootstrap-theme": "3.0.0-alpha.2"
     },
     "scripts": {
-        "build": "node copy-theme mashroom-portal-bootstrap-theme"
+        "build": "node copy-theme.mjs mashroom-portal-bootstrap-theme"
     }
 }

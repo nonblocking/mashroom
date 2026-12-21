@@ -33,7 +33,7 @@
         "dev": "nodemon --watch src --watch views -e ts,css,handlebars --exec \"npm run build && node dist/dev-server.js\"",
         "build:backend": "babel src/backend -d dist --extensions .ts",
         "build:frontend": "webpack --mode production",
-        "build:copy-assets": "cpy \"src/assets/*\" dist/public/assets && cpy \"../../../node_modules/@fortawesome/fontawesome-free/**\" dist/public/fontawesome && cpy \"src/frontend/style/theme.css\" dist --flat",
+        "build:copy-assets": "cpy \"src/assets/**\" dist/public/assets && cpy \"../../../node_modules/@fortawesome/fontawesome-free/**\" dist/public/fontawesome && cpy \"src/frontend/style/theme.css\" dist --flat",
         "build": "npm run build:backend && npm run build:frontend && npm run build:copy-assets"
     },
     "lavamoat": {
