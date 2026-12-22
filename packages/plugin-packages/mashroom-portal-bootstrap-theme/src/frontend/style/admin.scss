@@ -5,6 +5,7 @@
 @import 'variables';
 
 #mashroom-portal-admin-app-container {
+    min-height: 32px;
     font-size: $admin-panel-font-size;
 
     .mashroom-portal-app-wrapper {

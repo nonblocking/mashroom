@@ -27,6 +27,10 @@
          Holds the 192×192 and 512×512 icons, including maskable ones -->
     <link rel="manifest" href="{{resourcesBasePath}}/assets/favicons/manifest.json">
 
+    <!-- Preload the fonts used on every page to avoid a flicker when the fallback font is swapped  -->
+    <link rel="preload" as="font" type="font/woff2" href="{{resourcesBasePath}}/assets/fonts/open-sans-v40-latin-regular.woff2" crossorigin>
+    <link rel="preload" as="font" type="font/woff2" href="{{resourcesBasePath}}/assets/fonts/bitter-v36-latin-regular.woff2" crossorigin>
+
     <link rel="stylesheet" type="text/css" href="{{resourcesBasePath}}/fontawesome/css/regular.css?v={{fontawesomeVersion}}">
     <link rel="stylesheet" type="text/css" href="{{resourcesBasePath}}/fontawesome/css/solid.css?v={{fontawesomeVersion}}">
     <link rel="stylesheet" type="text/css" href="{{resourcesBasePath}}/fontawesome/css/brands.css?v={{fontawesomeVersion}}">

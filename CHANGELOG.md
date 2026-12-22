@@ -3,6 +3,7 @@
 
 ## [unreleased]
 
+ * Portal: Preload fonts in the themes to avoid flicker
 
 ## 3.0.0-alpha.3 (December 21, 2026)
 
