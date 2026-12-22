@@ -388,7 +388,7 @@ import App from './App';
 import type {MashroomPortalAppPluginBootstrapFunction} from '@mashroom/mashroom-portal/type-definitions';
 
 const bootstrap: MashroomPortalAppPluginBootstrapFunction = (element, portalAppSetup, clientServices) => {
-    const {serverSideRendered, appConfig, restProxyPaths, lang} = portalAppSetup;
+    const {serverSideRendered, appConfig, proxyPaths, lang} = portalAppSetup;
     const {messageBus} = clientServices;
 
     let root: Root;
@@ -461,8 +461,8 @@ import App from './App';
 
 import type {MashroomPortalAppPluginSSRBootstrapFunction} from '@mashroom/mashroom-portal/type-definitions';
 
-const bootstrap: MashroomPortalAppPluginSSRBootstrapFunction = (portalAppSetup, req) => {
-    const {appConfig, restProxyPaths, lang} = portalAppSetup;
+const bootstrap: MashroomPortalAppPluginSSRBootstrapFunction = async (portalAppSetup, req) => {
+    const {appConfig, proxyPaths, lang} = portalAppSetup;
     const dummyMessageBus: any = {};
     const html = renderToString(<App appConfig={appConfig} messageBus={dummyMessageBus}/>);
 
