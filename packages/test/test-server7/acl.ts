@@ -14,6 +14,11 @@ const acl: MashroomSecurityAcl = {
             'allow': 'any'
         }
     },
+    "/portal/**/manifest.json": {
+        "*": {
+            "allow": "any"
+        }
+    },
     '/portal/**': {
         '*': {
             'allow': {

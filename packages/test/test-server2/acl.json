@@ -1,5 +1,10 @@
 {
     "$schema": "../../core/mashroom-json-schemas/schemas/mashroom-security-acl.json",
+    "/portal/**/manifest.json": {
+        "*": {
+            "allow": "any"
+        }
+    },
     "/portal/**": {
         "*": {
             "allow": {

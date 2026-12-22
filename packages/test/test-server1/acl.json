@@ -18,6 +18,11 @@
             "allow": "any"
         }
     },
+    "/portal/**/manifest.json": {
+        "*": {
+            "allow": "any"
+        }
+    },
     "/portal/**": {
         "*": {
             "allow": {
