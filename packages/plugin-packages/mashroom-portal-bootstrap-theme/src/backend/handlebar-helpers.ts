@@ -2,8 +2,10 @@
 import {readFileSync} from 'fs';
 import {resolve} from 'path';
 import themeParams from './theme-params';
+import getDistFolder from './get-dist-folder';
 
-const packageJson = require('../package.json');
+const distFolder = getDistFolder();
+const packageJson = require(resolve(distFolder, '../package.json'));
 
 function equals(this: any, lvalue: any, rvalue: any, options: any): any {
     if (arguments.length < 3) {
@@ -70,7 +72,7 @@ function themeExtraStyle(): string {
 
 function inlineStyle(cssFile: string): string {
     try {
-        const file = readFileSync(resolve(__dirname, 'public', cssFile));
+        const file = readFileSync(resolve(distFolder, 'public', cssFile));
         return `<style>${file.toString('utf-8')}</style>`;
     } catch (e) {
         return `<!-- Error: CSS file not found: ${cssFile} -->`;
@@ -80,7 +82,7 @@ function inlineStyle(cssFile: string): string {
 function logoImage(): string {
     if (!themeParams.logoImageUrl) {
         // Default logo
-        const file = readFileSync(resolve(__dirname, 'public/assets', 'logo-white.svg'));
+        const file = readFileSync(resolve(distFolder, 'public/assets', 'logo-white.svg'));
         return file.toString('utf-8');
     }
 

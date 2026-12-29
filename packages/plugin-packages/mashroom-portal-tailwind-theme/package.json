@@ -30,6 +30,7 @@
     "scripts": {
         "lint": "eslint --fix",
         "type-check": "tsc --noEmit",
+        "test": "npm run build && jest",
         "dev": "nodemon --watch src --watch views -e ts,css,handlebars --exec \"npm run build && node dist/dev-server.js\"",
         "build:backend": "babel src/backend -d dist --extensions .ts",
         "build:frontend": "webpack --mode production",

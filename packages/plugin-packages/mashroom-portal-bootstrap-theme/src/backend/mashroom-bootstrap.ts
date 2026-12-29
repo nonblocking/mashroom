@@ -4,6 +4,7 @@ import {existsSync} from 'fs';
 import {engine} from 'express-handlebars';
 import helpers from './handlebar-helpers';
 import themeParams from './theme-params';
+import getDistFolder from './get-dist-folder';
 
 import type {MashroomPortalThemePluginBootstrapFunction} from '@mashroom/mashroom-portal/type-definitions';
 
@@ -38,7 +39,7 @@ const bootstrap: MashroomPortalThemePluginBootstrapFunction = async (pluginName,
         engineFactory: () => {
             return engine({
                 helpers,
-                partialsDir: resolve(__dirname, '../views/partials/'),
+                partialsDir: resolve(getDistFolder(), '../views/partials/'),
                 defaultLayout: '',
             });
         },

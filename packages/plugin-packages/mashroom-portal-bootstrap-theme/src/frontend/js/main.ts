@@ -4,6 +4,7 @@ import type {MashroomPortalClientServices, MashroomPortalPageContent} from '@mas
 const COOKIE_DISPLAY_MODE = 'mashroom_portal_display_mode';
 const COOKIE_PREFERRED_LANGUAGE = 'mashroom_preferred_lang';
 
+// Toggle mobile menu
 (globalThis as any).toggleMenu = () => {
     document.getElementById('navigation')?.classList.toggle('show');
 };
@@ -20,46 +21,20 @@ const COOKIE_PREFERRED_LANGUAGE = 'mashroom_preferred_lang';
     }
 };
 
-(globalThis as any).onpopstate = (ev: PopStateEvent) => {
-    const clientServices: MashroomPortalClientServices | undefined = (global as any).MashroomPortalServices;
-    if (!clientServices) {
-        return;
-    }
-
-    const pageId = ev.state?.pageId;
-    const pageUrl = document.location.pathname;
-    console.debug('Browser navigation to URL:', pageUrl);
-
-    if (pageId) {
-        (global as any).replacePageContent(pageId, pageUrl, true);
-    } else {
-        clientServices.portalPageService.getPageId(pageUrl).then(
-            (pageId) => {
-                if (pageId) {
-                    (global as any).replacePageContent(pageId, pageUrl, true);
-                } else {
-                    throw new Error(`No page ID found for URL: ${pageUrl}`);
-                }
-            }
-        ).catch((e) => {
-            console.error(e);
-            document.location.reload();
-        });
-    }
-};
-
 // Dynamically replace the page content
+// Will be used in the navigation (pages.handlebars) if spaMode is true
+// If this returns true a navigation with a full page load is triggered
 (globalThis as any).replacePageContent = (pageId: string, pageUrl: string, dontAddToHistory = false): boolean => {
     const clientServices: MashroomPortalClientServices | undefined = (global as any).MashroomPortalServices;
     if (!clientServices) {
-        return false;
+        return true;
     }
     const contentEl = document.getElementById('portal-page-content');
     if (!contentEl) {
-        return false;
+        return true;
     }
     if (pageId === clientServices.portalPageService.getCurrentPageId()) {
-        return false;
+        return true;
     }
 
     console.debug('Replacing page content with pageId:', pageId);
@@ -86,15 +61,43 @@ const COOKIE_PREFERRED_LANGUAGE = 'mashroom_preferred_lang';
                     contentEl.classList.remove('transition');
                 }, 250);
             }
-        },
-        (error) => {
+        }).catch((e) => {
             // If an error occurs we do a full page load
-            console.error('Dynamically replacing the page content failed!', error);
+            console.error('Dynamically replacing the page content failed!', e);
             document.location.replace(pageUrl);
         }
     );
 
     return false;
+};
+
+// Load page content dynamically on browser navigation (only used if spaMode is true)
+globalThis.onpopstate = (ev) => {
+    const clientServices: MashroomPortalClientServices | undefined = (global as any).MashroomPortalServices;
+    if (!clientServices) {
+        return;
+    }
+
+    const pageId = ev.state?.pageId;
+    const pageUrl = document.location.pathname;
+    console.debug('Browser navigation to URL:', pageUrl);
+
+    if (pageId) {
+        (global as any).replacePageContent(pageId, pageUrl, true);
+    } else {
+        clientServices.portalPageService.getPageId(pageUrl).then(
+            (pageId) => {
+                if (pageId) {
+                    (global as any).replacePageContent(pageId, pageUrl, true);
+                } else {
+                    throw new Error(`No page ID found for URL: ${pageUrl}`);
+                }
+            }
+        ).catch((e) => {
+            console.error(e);
+            document.location.reload();
+        });
+    }
 };
 
 const hideMobileMenu = () => {
@@ -177,6 +180,8 @@ const languageSelectorOutsideClickListener = (event: MouseEvent) => {
     setCookie(COOKIE_PREFERRED_LANGUAGE, lang);
     clientServices.portalUserService.setUserLanguage(lang).then(() => {
         document.location.reload();
+    }).catch((e) => {
+        console.error(`Setting language to ${lang} failed!`, e);
     });
 };
 
