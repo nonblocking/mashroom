@@ -242,7 +242,7 @@ export type MashroomPortalPageRenderModel = {
     /**
      *  @deprecated, use pageContent
      */
-    readonly portalLayout: string;
+    readonly portalLayout?: string;
     readonly lang: string;
     readonly availableLanguages: Readonly<Array<string>>;
     readonly messages: (key: string) => string;
