@@ -34,12 +34,13 @@ const CACHE_REGION = 'mashroom-portal-ssr';
 const getCacheKey = async (pluginName: string, portalAppSetup: MashroomPortalAppSetup, cachingConfig: MashroomPortalAppCaching | null | undefined, req: Request): Promise<string | null> => {
     const cachePolicy = cachingConfig?.ssrHtml || 'same-config-and-user';
     const mashroomSecurityUser = getUser(req);
+    const {appId, lang, appConfig} = portalAppSetup;
 
     let data = null;
     if (cachePolicy === 'same-config') {
-        data = `${pluginName}__${portalAppSetup.lang}__${JSON.stringify(portalAppSetup.appConfig)}`;
+        data = `${pluginName}__${appId}__${lang}__${JSON.stringify(appConfig)}`;
     } else if (cachePolicy === 'same-config-and-user') {
-        data = `${pluginName}__${portalAppSetup.lang}__${JSON.stringify(portalAppSetup.appConfig)}__${mashroomSecurityUser?.username ?? 'anonymous'}`;
+        data = `${pluginName}__${appId}__${lang}__${JSON.stringify(appConfig)}__${mashroomSecurityUser?.username ?? 'anonymous'}`;
     }
 
     return data ? createHash('sha256').update(data).digest('hex') : null;
@@ -176,7 +177,7 @@ const renderServerSideWithCache = async (pluginName: string, portalApp: Mashroom
         html = htmlOrSSRRenderResult.html;
         if (typeof htmlOrSSRRenderResult.injectHeadScript === 'string') {
             // Escape <, otherwise a "</script>" in the server-side state (e.g. in the username) would break out of the script element (XSS)
-            injectHeadScript.push(htmlOrSSRRenderResult.injectHeadScript.replace(/</g, '\\u003c '));
+            injectHeadScript.push(htmlOrSSRRenderResult.injectHeadScript.replace(/</g, '\\u003c'));
         }
         embeddedApps = htmlOrSSRRenderResult.embeddedApps ?? [];
     }

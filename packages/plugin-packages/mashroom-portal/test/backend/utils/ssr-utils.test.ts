@@ -102,7 +102,7 @@ const pluginContext: any = {
         memorycache: {
             service: {
                 get: (region: string, key: string) => {
-                    if (key === '89278dcff11995816d8e4ac91e025d6df937dd4fe6269a68ddffff1c24cbe58c') {
+                    if (key === '2011dbb9987eb4f8a5bf32fedc93ef67f5ad8bdec223ee0c5fc73062bf19a119') {
                         return 'content from cache';
                     }
 
@@ -187,7 +187,7 @@ describe('ssr-utils', () => {
         expect(renderResult).toBeTruthy();
         expect(renderResult).toEqual({
             html: '<p>server side rendered html</p>',
-            injectHeadScript: ['window.server_side_state = { "foo": 2, "username": "\\u003c /script>\\u003c script>alert(\\"XSS!\\");\\u003c /script>" }'],
+            injectHeadScript: ['window.server_side_state = { "foo": 2, "username": "\\u003c/script>\\u003cscript>alert(\\"XSS!\\");\\u003c/script>" }'],
             embeddedPortalPageApps: {},
         });
     });

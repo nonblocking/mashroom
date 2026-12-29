@@ -3,6 +3,7 @@
 
 ## [unreleased]
 
+ * Portal: Added the appId to the SSR cache key because otherwise passing the state from the server-side might fail
  * Portal: Preload fonts in the themes to avoid flicker
 
 ## 3.0.0-alpha.3 (December 21, 2026)
