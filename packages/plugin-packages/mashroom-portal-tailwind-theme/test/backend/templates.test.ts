@@ -21,8 +21,8 @@ describe('Theme templates', () => {
         getPluginContext: () => pluginContext,
     };
     const pluginConfig = {
-        // The default logo is read from dist, which might not exist yet when the tests run
         logoImageUrl: '/test-logo.svg',
+        styleFile: resolve(__dirname, 'extra-style.css'),
         showPortalAppHeaders: true,
         showEnvAndVersions: true,
     };
@@ -137,6 +137,10 @@ describe('Theme templates', () => {
             '</ul></nav>'
         );
         expect(html).not.toContain('Secret Page');
+
+        // Theme config: custom logo and extra style
+        expect(html).toContain('<div class="logo"><img src="/test-logo.svg" alt="Logo"/></div>');
+        expect(html).toMatch(/<head>.*<style>\s*body \{ color: red; }\s*<\/style>.*<\/head>/);
 
         expect(html).toContain(
             `<div id="portal-page-content" class="mashroom-portal-apps-container container-fluid">${portalPageRenderModel.pageContent}</div>`

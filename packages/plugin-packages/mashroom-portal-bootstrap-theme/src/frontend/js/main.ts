@@ -4,8 +4,7 @@ import type {MashroomPortalClientServices, MashroomPortalPageContent} from '@mas
 const COOKIE_DISPLAY_MODE = 'mashroom_portal_display_mode';
 const COOKIE_PREFERRED_LANGUAGE = 'mashroom_preferred_lang';
 
-// Toggle mobile menu
-(globalThis as any).toggleMenu = () => {
+(globalThis as any).toggleMobileMenu = () => {
     document.getElementById('navigation')?.classList.toggle('show');
 };
 

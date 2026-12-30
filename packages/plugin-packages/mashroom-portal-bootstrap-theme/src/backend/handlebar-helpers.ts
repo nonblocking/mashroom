@@ -65,18 +65,10 @@ function extraMainClasses(): string {
 
 function themeExtraStyle(): string {
     if (themeParams.styleFile) {
-        return inlineStyle(themeParams.styleFile);
+        const file = readFileSync(themeParams.styleFile);
+        return `<style>${file.toString('utf-8')}</style>`;
     }
     return '';
-}
-
-function inlineStyle(cssFile: string): string {
-    try {
-        const file = readFileSync(resolve(distFolder, 'public', cssFile));
-        return `<style>${file.toString('utf-8')}</style>`;
-    } catch (e) {
-        return `<!-- Error: CSS file not found: ${cssFile} -->`;
-    }
 }
 
 function logoImage(): string {
@@ -107,7 +99,6 @@ export default {
     fontawesomeVersion,
     extraMainClasses,
     themeExtraStyle,
-    inlineStyle,
     logoImage,
     ifShowEnvAndVersions,
     __: i18n,
