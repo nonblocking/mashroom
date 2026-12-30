@@ -3,6 +3,10 @@
 
 ## [unreleased]
 
+ * MCP Server: All tools use the full Layout name now (as shown by *list-portal-layouts*) and reject unknown or ambiguous Layouts
+ * MCP Server: Reject unknown Themes when creating or updating Pages and Sites
+ * MCP Server: Fixed adding Pages below nested parent Pages in *add-portal-page*, unknown parent Pages are rejected now
+ * MCP Server: Fixed the detection of Layout area IDs if the *id* is not the last attribute
  * Portal: Added the appId to the SSR cache key because otherwise passing the state from the server-side might fail
  * Portal: Preload fonts in the themes to avoid flicker
 

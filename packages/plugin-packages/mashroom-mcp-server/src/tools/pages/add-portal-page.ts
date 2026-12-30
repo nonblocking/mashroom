@@ -1,8 +1,8 @@
 import {randomUUID} from 'node:crypto';
-import {determineServerUrl, toI18NString} from '../utils';
+import {determineServerUrl, findPageRef, resolveLayout, toI18NString, validateTheme} from '../utils';
 import type {Request} from 'express';
 import type {CallToolResult} from '@modelcontextprotocol/sdk/types';
-import type {MashroomPortalService, MashroomPortalPageRef} from '@mashroom/mashroom-portal/type-definitions';
+import type {MashroomPortalService} from '@mashroom/mashroom-portal/type-definitions';
 
 type Input = {
     readonly siteId: string;
@@ -55,6 +55,48 @@ export default (req: Request) => async ({ siteId, pageId, parentPageId, insertAf
         };
     }
 
+    const parentPageRef = parentPageId ? findPageRef(parentPageId, undefined, site.pages)?.pageRef : undefined;
+    if (parentPageId && !parentPageRef) {
+        return {
+            content: [
+                {
+                    type: 'text',
+                    text: `Error: No parent page with ID "${parentPageId}" found in site "${siteId}".`,
+                },
+            ],
+        };
+    }
+
+    let layoutFullName: string | undefined;
+    if (layout) {
+        const {layout: resolvedLayout, error} = resolveLayout(layout, pluginContext);
+        if (!resolvedLayout) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: error,
+                    },
+                ],
+            };
+        }
+        layoutFullName = resolvedLayout.name;
+    }
+
+    if (theme) {
+        const themeError = validateTheme(theme, pluginContext);
+        if (themeError) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: themeError,
+                    },
+                ],
+            };
+        }
+    }
+
     const i18nTitle = toI18NString(title, titleTranslations, pluginContext);
     const serverUrl = determineServerUrl(req);
     const fullPageUrl = `${serverUrl}${site.path}${route}`;
@@ -62,7 +104,7 @@ export default (req: Request) => async ({ siteId, pageId, parentPageId, insertAf
     await portalService.insertPage({
         pageId: effectivePageId,
         description,
-        layout,
+        layout: layoutFullName,
         theme,
     });
 
@@ -77,18 +119,11 @@ export default (req: Request) => async ({ siteId, pageId, parentPageId, insertAf
     let parentPages = site.pages;
     let insertAtIndex: number = 0;
 
-    if (parentPageId) {
-        const findParentPage = (pageRefs: Array<MashroomPortalPageRef>) => {
-            for (const pageRef of pageRefs) {
-                if (pageRef.pageId === parentPageId) {
-                    if (!pageRef.subPages) {
-                        (pageRef as any).subPages = [];
-                    }
-                    parentPages = pageRef.subPages!;
-                }
-            }
-        };
-        findParentPage(site.pages);
+    if (parentPageRef) {
+        if (!parentPageRef.subPages) {
+            (parentPageRef as any).subPages = [];
+        }
+        parentPages = parentPageRef.subPages!;
     }
     if (insertAfterPageId) {
         for (let i = 0; i < parentPages.length; i++) {

@@ -29,7 +29,9 @@ export default (req: Request) => async ({ pageId }: { pageId: string }): Promise
     const pageUrl = `${serverUrl}${site?.path}${pageRef?.friendlyUrl}`;
 
     const layoutName = page.layout ?? site?.defaultLayout;
-    const layoutAreaIds = layoutName ? await determineLayoutAreaIds(layoutName, pluginContext) : [];
+    // The Portal only considers the full name here, so don't resolve layout keys
+    const layout = portalService.getLayouts().find((l) => l.name === layoutName);
+    const layoutAreaIds = layout ? await determineLayoutAreaIds(layout, pluginContext) : [];
 
     const appLines = Object.keys(page.portalApps ?? {}).flatMap((areaCode, idx) =>
         page.portalApps![areaCode].map((app) =>
@@ -48,7 +50,7 @@ Title: ${serializeI18NString(pageRef?.title, pluginContext)}
 Description: ${page.description}
 Route: ${pageRef?.friendlyUrl ?? '(none)'}
 Full URL: ${pageUrl}
-Layout: ${layoutName ?? '(none)'}
+Layout: ${layoutName ?? '(none)'}${layoutName && !layout ? ' (not found, the Portal uses a minimal fallback layout)' : ''}
 Layout Area IDs: ${layoutAreaIds.join(', ')}
 Apps on the Page:
     ${appLines.join('\n')}

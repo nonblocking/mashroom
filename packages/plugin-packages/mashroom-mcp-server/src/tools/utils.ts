@@ -4,6 +4,7 @@ import type {MashroomPluginContext, I18NString} from '@mashroom/mashroom/type-de
 import type {MashroomI18NService} from '@mashroom/mashroom-i18n/type-definitions';
 import type {
     MashroomPortalAppInstanceRef,
+    MashroomPortalLayout,
     MashroomPortalPage, MashroomPortalPageRef,
     MashroomPortalService, MashroomPortalSite
 } from '@mashroom/mashroom-portal/type-definitions';
@@ -36,7 +37,7 @@ export const determineServerUrl = (req: Request): string => {
     return `http://${req.host}${portalBasePath}`;
 };
 
-const findPageRef = (pageId: string, parentPageRef: MashroomPortalPageRef | undefined, pages: Array<MashroomPortalPageRef>): { pageRef: MashroomPortalPageRef, parentPageRef?: MashroomPortalPageRef } | undefined => {
+export const findPageRef = (pageId: string, parentPageRef: MashroomPortalPageRef | undefined, pages: Array<MashroomPortalPageRef>): { pageRef: MashroomPortalPageRef, parentPageRef?: MashroomPortalPageRef } | undefined => {
     for (const pageRef of pages) {
         if (pageRef.pageId === pageId) {
             return {
@@ -102,24 +103,52 @@ export const getNestedPages = (pageRef: MashroomPortalPageRef): Array<MashroomPo
     return nestedPages;
 };
 
-export const getLayoutTemplate = async (layoutName: string, pluginContext: MashroomPluginContext) => {
+/*
+ * Find a layout by its full name ("<plugin name> <layout key>"), which is what the Portal uses to reference layouts.
+ * For convenience the layout key alone is accepted as well, as long as it is unique across all plugins.
+ */
+export const resolveLayout = (layoutName: string, pluginContext: MashroomPluginContext): { layout: MashroomPortalLayout, error?: undefined } | { layout?: undefined, error: string } => {
     const portalService = pluginContext.services.portal!.service as MashroomPortalService;
-    const logger = pluginContext.loggerFactory('mashroom.mcp');
-    const layout = portalService.getLayouts().find((p) => p.layoutId === layoutName);
+    const layouts = portalService.getLayouts();
+
+    const layout = layouts.find((l) => l.name === layoutName);
     if (layout) {
-        try {
-            return await readFile(layout.layoutPath, { encoding: 'utf-8' });
-        } catch (e) {
-            logger.warn(`Error reading layout file: ${layout.layoutPath}`, e);
-        }
+        return { layout };
+    }
+
+    const candidates = layouts.filter((l) => l.layoutId === layoutName);
+    if (candidates.length === 1) {
+        return { layout: candidates[0] };
+    }
+    if (candidates.length > 1) {
+        return { error: `Error: Layout "${layoutName}" is ambiguous. Use one of the full names: ${candidates.map((l) => `"${l.name}"`).join(', ')}` };
+    }
+    return { error: `Error: No layout "${layoutName}" found. Available layouts: ${layouts.map((l) => `"${l.name}"`).join(', ') || '(none)'}` };
+};
+
+export const validateTheme = (themeName: string, pluginContext: MashroomPluginContext): string | undefined => {
+    const portalService = pluginContext.services.portal!.service as MashroomPortalService;
+    const themes = portalService.getThemes();
+    if (themes.some((t) => t.name === themeName)) {
+        return undefined;
+    }
+    return `Error: No theme "${themeName}" found. Available themes: ${themes.map((t) => `"${t.name}"`).join(', ') || '(none)'}`;
+};
+
+export const getLayoutTemplate = async (layout: MashroomPortalLayout, pluginContext: MashroomPluginContext) => {
+    const logger = pluginContext.loggerFactory('mashroom.mcp');
+    try {
+        return await readFile(layout.layoutPath, { encoding: 'utf-8' });
+    } catch (e) {
+        logger.warn(`Error reading layout file: ${layout.layoutPath}`, e);
     }
     return null;
 };
 
-export const determineLayoutAreaIds = async (layoutName: string, pluginContext: MashroomPluginContext) => {
-    const layoutTemplate = await getLayoutTemplate(layoutName, pluginContext);
+export const determineLayoutAreaIds = async (layout: MashroomPortalLayout, pluginContext: MashroomPluginContext) => {
+    const layoutTemplate = await getLayoutTemplate(layout, pluginContext);
     if (layoutTemplate) {
-        return Array.from(layoutTemplate.matchAll(/ id=["'](.+)["']/g)).map((match) => match[1]);
+        return Array.from(layoutTemplate.matchAll(/\sid=(["'])(.+?)\1/g)).map((match) => match[2]);
     }
     return [];
 };

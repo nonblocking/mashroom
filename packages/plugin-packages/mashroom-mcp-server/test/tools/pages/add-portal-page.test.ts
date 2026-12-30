@@ -55,6 +55,13 @@ const pluginContext: any = {
                 getSite: async () => {
                     return createSite1();
                 },
+                getThemes: () => [{ name: 'Theme 1' }, { name: 'Theme 2' }],
+                getLayouts: () => [
+                    { name: 'Plugin A Layout 1', layoutId: 'Layout 1' },
+                    { name: 'Plugin A Layout 2', layoutId: 'Layout 2' },
+                    { name: 'Plugin A Same', layoutId: 'Same' },
+                    { name: 'Plugin B Same', layoutId: 'Same' },
+                ],
                 updateSite: updateSiteMock,
                 insertPage: insertPageMock,
             }
@@ -75,7 +82,7 @@ describe('add-portal-page', () => {
         updateSiteMock.mockClear();
     });
 
-    it('adds a new page at the end', async () => {
+    it('adds a new page at the beginning by default', async () => {
         const req: any = {
             host: 'localhost:1234',
             headers: {},
@@ -105,7 +112,7 @@ describe('add-portal-page', () => {
         expect(insertPageMock).toHaveBeenCalledWith({
             pageId: 'test-page-id',
             description: 'This is a new page',
-            layout: 'Layout 1',
+            layout: 'Plugin A Layout 1',
             theme: 'Theme 1',
         });
 
@@ -309,5 +316,64 @@ describe('add-portal-page', () => {
             siteId: '1',
             title: 'Default Site'
         });
+    });
+
+    it.each([
+        ['Unknown', 'Error: No layout "Unknown" found'],
+        ['Same', 'Error: Layout "Same" is ambiguous. Use one of the full names: "Plugin A Same", "Plugin B Same"'],
+    ])('rejects the invalid layout %s without changing anything', async (layout, expectedError) => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await addPortalPage(req)({ siteId: '1', title: 'New Page', route: '/new-page', layout });
+
+        expect((result.content[0] as any).text).toContain(expectedError);
+        expect(insertPageMock).not.toHaveBeenCalled();
+        expect(updateSiteMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown theme without changing anything', async () => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await addPortalPage(req)({ siteId: '1', title: 'New Page', route: '/new-page', theme: 'Unknown' });
+
+        expect((result.content[0] as any).text).toBe('Error: No theme "Unknown" found. Available themes: "Theme 1", "Theme 2"');
+        expect(insertPageMock).not.toHaveBeenCalled();
+        expect(updateSiteMock).not.toHaveBeenCalled();
+    });
+
+    it('adds a page below a nested parent page', async () => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        await addPortalPage(req)({ siteId: '1', pageId: 'new', parentPageId: 'subsubpage1', title: 'New Page', route: '/new-page' });
+
+        const {pages} = updateSiteMock.mock.calls[0][0];
+        expect(pages.map((p: any) => p.pageId)).toEqual(['page1', 'page2']);
+        expect(pages[1].subPages[0].subPages[0].subPages.map((p: any) => p.pageId)).toEqual(['new']);
+    });
+
+    it('rejects an unknown parent page without changing anything', async () => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await addPortalPage(req)({ siteId: '1', parentPageId: 'foo', title: 'New Page', route: '/new-page' });
+
+        expect((result.content[0] as any).text).toBe('Error: No parent page with ID "foo" found in site "1".');
+        expect(insertPageMock).not.toHaveBeenCalled();
+        expect(updateSiteMock).not.toHaveBeenCalled();
     });
 });

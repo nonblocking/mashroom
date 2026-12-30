@@ -40,6 +40,13 @@ const pluginContext: any = {
                 getSite: async () => {
                     return createSite1();
                 },
+                getThemes: () => [{ name: 'Theme 1' }, { name: 'Theme 2' }],
+                getLayouts: () => [
+                    { name: 'Plugin A Layout 1', layoutId: 'Layout 1' },
+                    { name: 'Plugin A Layout 2', layoutId: 'Layout 2' },
+                    { name: 'Plugin A Same', layoutId: 'Same' },
+                    { name: 'Plugin B Same', layoutId: 'Same' },
+                ],
                 updateSite: updateSiteMock,
             }
         },
@@ -73,7 +80,7 @@ describe('update-portal-site', () => {
             },
             newPath: '/foo',
             newDefaultTheme: 'Theme 2',
-            newDefaultLayout: 'Layout 2',
+            newDefaultLayout: 'Plugin A Layout 2',
         });
 
         expect(result.content).toEqual([
@@ -86,7 +93,7 @@ describe('update-portal-site', () => {
         expect(updateSiteMock).toHaveBeenCalledWith({
             siteId: '1',
             path: '/foo',
-            defaultLayout: 'Layout 2',
+            defaultLayout: 'Plugin A Layout 2',
             defaultTheme: 'Theme 2',
             title: {
                 de: 'Neue Site 2',
@@ -111,4 +118,32 @@ describe('update-portal-site', () => {
         });
     });
 
+    it.each([
+        ['Unknown', 'Error: No layout "Unknown" found'],
+        ['Same', 'Error: Layout "Same" is ambiguous. Use one of the full names: "Plugin A Same", "Plugin B Same"'],
+    ])('rejects the invalid layout %s without changing anything', async (newDefaultLayout, expectedError) => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await updatePortalSite(req)({ siteId: '1', newPath: '/foo', newDefaultLayout });
+
+        expect((result.content[0] as any).text).toContain(expectedError);
+        expect(updateSiteMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown theme without changing anything', async () => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await updatePortalSite(req)({ siteId: '1', newPath: '/foo', newDefaultTheme: 'Unknown' });
+
+        expect((result.content[0] as any).text).toBe('Error: No theme "Unknown" found. Available themes: "Theme 1", "Theme 2"');
+        expect(updateSiteMock).not.toHaveBeenCalled();
+    });
 });

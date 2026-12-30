@@ -1,4 +1,4 @@
-import {determineSiteAndPageRef, mergeToI18NString, replaceInTree} from '../utils';
+import {determineSiteAndPageRef, mergeToI18NString, replaceInTree, resolveLayout, validateTheme} from '../utils';
 import type {Request} from 'express';
 import type {CallToolResult} from '@modelcontextprotocol/sdk/types';
 import type {MashroomPortalService} from '@mashroom/mashroom-portal/type-definitions';
@@ -47,18 +47,48 @@ export default (req: Request) => async ({ pageId, newTitle, newTitleTranslations
         };
     }
 
+    let newLayoutFullName: string | undefined;
+    if (newLayout) {
+        const {layout: resolvedLayout, error} = resolveLayout(newLayout, pluginContext);
+        if (!resolvedLayout) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: error,
+                    },
+                ],
+            };
+        }
+        newLayoutFullName = resolvedLayout.name;
+    }
+
+    if (newTheme) {
+        const themeError = validateTheme(newTheme, pluginContext);
+        if (themeError) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: themeError,
+                    },
+                ],
+            };
+        }
+    }
+
     const updatedItems: Array<string> = [];
 
-    if (newTheme || newLayout) {
+    if (newTheme || newLayoutFullName) {
         // Update page
         let updatedPage = page;
         if (newTheme) {
             updatedItems.push('Theme');
             updatedPage = {...updatedPage, theme: newTheme};
         }
-        if (newLayout) {
+        if (newLayoutFullName) {
             updatedItems.push('Layout');
-            updatedPage = {...updatedPage, layout: newLayout};
+            updatedPage = {...updatedPage, layout: newLayoutFullName};
         }
         await portalService.updatePage(updatedPage);
     }

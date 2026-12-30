@@ -10,7 +10,7 @@ import type {
 const site1: MashroomPortalSite = {
     siteId: '1',
     path: '/web',
-    defaultLayout: 'Layout 2',
+    defaultLayout: 'Mashroom Portal Default Layouts Layout 2',
     title: {
         en: 'Default Site',
         de: 'Standard-Site',
@@ -50,7 +50,7 @@ const page1: MashroomPortalPage = {
 };;
 
 const layout: Partial<MashroomPortalLayout> = {
-    name: 'Mashroom Portal Default Layouts',
+    name: 'Mashroom Portal Default Layouts Layout 2',
     layoutId: 'Layout 2',
     layoutPath: resolve(__dirname, '../../data', 'test_layout.html'),
 };
@@ -100,7 +100,7 @@ describe('get-portal-page-details', () => {
 
         expect(result.content).toEqual([{
             type: 'text',
-            text: `\nPage "page1" Details:\n\nTitle: Page 1 (Translations: de: Seite 1)\nDescription: undefined\nRoute: /page1\nFull URL: http://localhost:1234/portal/web/page1\nLayout: Layout 2\nLayout Area IDs: app-area1, app-area2\nApps on the Page:\n    1. Name: App 1, Instance ID: 22, Area ID: area1\n1. Name: App 2, Instance ID: 3, Area ID: area1\n2. Name: App 55, Instance ID: 123123123, Area ID: area2\n                `,
+            text: `\nPage "page1" Details:\n\nTitle: Page 1 (Translations: de: Seite 1)\nDescription: undefined\nRoute: /page1\nFull URL: http://localhost:1234/portal/web/page1\nLayout: Mashroom Portal Default Layouts Layout 2\nLayout Area IDs: app-area1, app-area2\nApps on the Page:\n    1. Name: App 1, Instance ID: 22, Area ID: area1\n1. Name: App 2, Instance ID: 3, Area ID: area1\n2. Name: App 55, Instance ID: 123123123, Area ID: area2\n                `,
         }]);
     });
 });

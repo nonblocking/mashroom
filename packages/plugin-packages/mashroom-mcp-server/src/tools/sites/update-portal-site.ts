@@ -1,4 +1,4 @@
-import {mergeToI18NString} from '../utils';
+import {mergeToI18NString, resolveLayout, validateTheme} from '../utils';
 import type {Request} from 'express';
 import type {CallToolResult} from '@modelcontextprotocol/sdk/types';
 import type {MashroomPortalService} from '@mashroom/mashroom-portal/type-definitions';
@@ -56,6 +56,36 @@ export default (req: Request) => async ({ siteId, newTitle, newTitleTranslations
         };
     }
 
+    let newDefaultLayoutFullName: string | undefined;
+    if (newDefaultLayout) {
+        const {layout: resolvedLayout, error} = resolveLayout(newDefaultLayout, pluginContext);
+        if (!resolvedLayout) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: error,
+                    },
+                ],
+            };
+        }
+        newDefaultLayoutFullName = resolvedLayout.name;
+    }
+
+    if (newDefaultTheme) {
+        const themeError = validateTheme(newDefaultTheme, pluginContext);
+        if (themeError) {
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: themeError,
+                    },
+                ],
+            };
+        }
+    }
+
     const updatedItems: Array<string> = [];
 
     let newSite = site;
@@ -69,8 +99,8 @@ export default (req: Request) => async ({ siteId, newTitle, newTitleTranslations
         newSite = { ...newSite, path: newPath };
         updatedItems.push('Path');
     }
-    if (newDefaultLayout) {
-        newSite = { ...newSite, defaultLayout: newDefaultLayout };
+    if (newDefaultLayoutFullName) {
+        newSite = { ...newSite, defaultLayout: newDefaultLayoutFullName };
         updatedItems.push('Default Layout');
     }
     if (newDefaultTheme) {

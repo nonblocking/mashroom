@@ -1,61 +1,57 @@
 import {resolve} from 'path';
 import getPortalLayoutTemplate from '../../../src/tools/layouts/get-portal-layout-template';
-import type {MashroomPlugin} from '@mashroom/mashroom/type-definitions';
 import type {MashroomPortalLayout} from '@mashroom/mashroom-portal/type-definitions';
 
-const plugin1: Partial<MashroomPlugin> = {
-    name: 'Mashroom Portal Default Layouts',
-    type: 'portal-layouts',
-    pluginDefinition: {
-        name: 'Mashroom Portal Default Layouts',
-        type: 'portal-layouts',
-        layouts: {
-            '1 Column': './layouts/1column.html',
-            '2 Columns': './layouts/2columns.html',
-            '2 Columns 70/30': './layouts/2columns-70-30.html',
-            '2 Columns with 1 Column Header': './layouts/2columnsWith1columnHeader.html'
+// Two plugins with the same layout key
+const layouts: Array<Partial<MashroomPortalLayout>> = [{
+    name: 'Plugin A 2 Columns',
+    layoutId: '2 Columns',
+    layoutPath: resolve(__dirname, '../../data', 'test_layout.html'),
+}, {
+    name: 'Plugin B 2 Columns',
+    description: 'Other layouts',
+    layoutId: '2 Columns',
+    layoutPath: resolve(__dirname, '../../data', 'test_layout2.html'),
+}, {
+    name: 'Plugin B Unique',
+    layoutId: 'Unique',
+    layoutPath: resolve(__dirname, '../../data', 'test_layout2.html'),
+}];
+
+const req: any = {
+    pluginContext: {
+        loggerFactory: () => console,
+        services: {
+            portal: {
+                service: {
+                    getLayouts: () => layouts,
+                }
+            },
         }
-    },
+    }
 };
 
-const layout: Partial<MashroomPortalLayout> = {
-    name: 'Mashroom Portal Default Layouts',
-    layoutId: '1 Column',
-    layoutPath: resolve(__dirname, '../../data', 'test_layout.html'),
+const getText = async (layoutName: string) => {
+    const result = await getPortalLayoutTemplate(req)({ layoutName });
+    return (result.content[0] as any).text;
 };
 
 describe('get-portal-layout-template', () => {
 
-    it('returns the template',  async () => {
-        const pluginContext: any = {
-            loggerFactory: () => console,
-            services: {
-                core: {
-                    pluginService: {
-                        getPlugins: () => {
-                            return [plugin1];
-                        },
-                    }
-                },
-                portal: {
-                    service: {
-                        getLayouts: () => {
-                            return [layout];
-                        }
-                    }
-                },
-                i18n: {
-                    service: {
-                        defaultLanguage: 'en',
-                        availableLanguages: ['en', 'de'],
-                    }
-                }
-            }
-        };
-        const req: any = { pluginContext };
+    it('returns the template for the full name', async () => {
+        expect(await getText('Plugin A 2 Columns')).toContain('id="app-area1"');
+        expect(await getText('Plugin B 2 Columns')).toContain('id="other-area1"');
+    });
 
-        const result = await getPortalLayoutTemplate(req)({ layoutName: '1 Column' });
+    it('accepts a unique layout key', async () => {
+        expect(await getText('Unique')).toContain('Portal Layout "Plugin B Unique":');
+    });
 
-        expect((result.content[0] as any).text).toContain('<div class="mashroom-portal-app-area col-lg-6" id="app-area1">');
+    it('rejects an ambiguous layout key', async () => {
+        expect(await getText('2 Columns')).toBe('Error: Layout "2 Columns" is ambiguous. Use one of the full names: "Plugin A 2 Columns", "Plugin B 2 Columns"');
+    });
+
+    it('returns an error for an unknown layout', async () => {
+        expect(await getText('foo')).toBe('Error: No layout "foo" found. Available layouts: "Plugin A 2 Columns", "Plugin B 2 Columns", "Plugin B Unique"');
     });
 });

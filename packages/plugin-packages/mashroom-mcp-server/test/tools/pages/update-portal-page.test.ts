@@ -61,6 +61,13 @@ const pluginContext: any = {
                 getPage: async () => {
                     return createPage();
                 },
+                getThemes: () => [{ name: 'Theme 1' }, { name: 'Theme 2' }],
+                getLayouts: () => [
+                    { name: 'Plugin A Layout 1', layoutId: 'Layout 1' },
+                    { name: 'Plugin A Layout 2', layoutId: 'Layout 2' },
+                    { name: 'Plugin A Same', layoutId: 'Same' },
+                    { name: 'Plugin B Same', layoutId: 'Same' },
+                ],
                 updateSite: updateSiteMock,
                 updatePage: updatePageMock,
             }
@@ -91,7 +98,7 @@ describe('update-portal-page', () => {
         const result = await updatePortalPage(req)({
             pageId: 'page2',
             newTheme: 'Theme 2',
-            newLayout: 'Layout 2',
+            newLayout: 'Plugin A Layout 2',
         });
 
         expect(result.content).toEqual([
@@ -104,7 +111,7 @@ describe('update-portal-page', () => {
         expect(updatePageMock).toHaveBeenCalledWith({
             description: 'This is a new page',
             hidden: false,
-            layout: 'Layout 2',
+            layout: 'Plugin A Layout 2',
             pageId: 'test-page-id',
             theme: 'Theme 2',
         });
@@ -225,5 +232,36 @@ describe('update-portal-page', () => {
                 }]
             }],
         });
+    });
+
+    it.each([
+        ['Unknown', 'Error: No layout "Unknown" found'],
+        ['Same', 'Error: Layout "Same" is ambiguous. Use one of the full names: "Plugin A Same", "Plugin B Same"'],
+    ])('rejects the invalid layout %s without changing anything', async (newLayout, expectedError) => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await updatePortalPage(req)({ pageId: 'page2', newRoute: '/foo', newLayout });
+
+        expect((result.content[0] as any).text).toContain(expectedError);
+        expect(updatePageMock).not.toHaveBeenCalled();
+        expect(updateSiteMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown theme without changing anything', async () => {
+        const req: any = {
+            host: 'localhost:1234',
+            headers: {},
+            pluginContext,
+        };
+
+        const result = await updatePortalPage(req)({ pageId: 'page2', newRoute: '/foo', newTheme: 'Unknown' });
+
+        expect((result.content[0] as any).text).toBe('Error: No theme "Unknown" found. Available themes: "Theme 1", "Theme 2"');
+        expect(updatePageMock).not.toHaveBeenCalled();
+        expect(updateSiteMock).not.toHaveBeenCalled();
     });
 });
