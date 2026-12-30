@@ -30,7 +30,7 @@ describe('register-remote-portal-app', () => {
         };
         const req: any = { pluginContext };
 
-        const result = await registerRemotePortalApp(req)({ url: 'http://foo.bar:1234/', waitForSec: 2 });
+        const result = await registerRemotePortalApp(req)({ url: 'http://foo.bar:1234/', waitFor: 2 });
 
         expect(result.content).toEqual([{
             type: 'text',
@@ -61,7 +61,7 @@ describe('register-remote-portal-app', () => {
         };
         const req: any = { pluginContext };
 
-        const resultPromise = registerRemotePortalApp(req)({ url: 'http://foo.bar:1234/', waitForSec: 3 });
+        const resultPromise = registerRemotePortalApp(req)({ url: 'http://foo.bar:1234/', waitFor: 3 });
         potentialPluginPackages.push(pluginPackage);
         const result = await resultPromise;
 

@@ -5,6 +5,7 @@
 
  * Portal: The instances of *portal-app-enhancement* and *portal-page-enhancement* plugins are no longer logged during registration because they might contain secrets
  * Portal: Pages and proxy requests no longer fail if *determineRolePermissions()* of a *portal-app-enhancement* plugin throws an error, no permissions are granted in that case
+ * MCP Server: Fixed the *waitFor* parameter of *register-remote-portal-app*, it was ignored and the tool always waited up to 20 seconds
  * MCP Server: All tools use the full Layout name now (as shown by *list-portal-layouts*) and reject unknown or ambiguous Layouts
  * MCP Server: Reject unknown Themes when creating or updating Pages and Sites
  * MCP Server: Fixed adding Pages below nested parent Pages in *add-portal-page*, unknown parent Pages are rejected now

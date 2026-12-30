@@ -5,7 +5,7 @@ import type {CallToolResult} from '@modelcontextprotocol/sdk/types';
 
 const WAIT_FOR_REGISTRATION_SUCCESS_SEC_DEFAULT = 20;
 
-export default (req: Request) => async ({ url, waitForSec = WAIT_FOR_REGISTRATION_SUCCESS_SEC_DEFAULT }: { url: string, waitForSec?: number }): Promise<CallToolResult> => {
+export default (req: Request) => async ({ url, waitFor = WAIT_FOR_REGISTRATION_SUCCESS_SEC_DEFAULT }: { url: string, waitFor?: number }): Promise<CallToolResult> => {
     const {pluginContext} = req;
     const {services, loggerFactory} = pluginContext;
     const logger = loggerFactory('mashroom.mcp');
@@ -71,7 +71,7 @@ export default (req: Request) => async ({ url, waitForSec = WAIT_FOR_REGISTRATIO
         await remoteScannerService.addOrUpdatePackageUrl(req, new URL(url));
 
         let newlyRegisteredPluginPackage;
-        while (!newlyRegisteredPluginPackage?.foundPlugins?.length && Date.now() - start < waitForSec * 1000) {
+        while (!newlyRegisteredPluginPackage?.foundPlugins?.length && Date.now() - start < waitFor * 1000) {
             newlyRegisteredPluginPackage = findPluginPackage(targetURL, pluginContext);
             await new Promise((resolve) => setTimeout(resolve, 1000));
         }
@@ -90,7 +90,7 @@ export default (req: Request) => async ({ url, waitForSec = WAIT_FOR_REGISTRATIO
                 content: [
                     {
                         type: 'text',
-                        text: `Error: No new Apps registered on URL ${url} after ${waitForSec} seconds!`,
+                        text: `Error: No new Apps registered on URL ${url} after ${waitFor} seconds!`,
                     },
                 ],
             };
