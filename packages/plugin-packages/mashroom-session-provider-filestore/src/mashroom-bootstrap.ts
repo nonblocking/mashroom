@@ -26,7 +26,7 @@ const bootstrap: MashroomSessionStoreProviderPluginBootstrapFunction = async (pl
             logger.info('File store message:', msg);
         }
     };
-    logger.info('Using file session store options:', options);
+    logger.debug('Using file session store options:', options);
 
     const FileStore = sessionFileStore(expressSession);
 

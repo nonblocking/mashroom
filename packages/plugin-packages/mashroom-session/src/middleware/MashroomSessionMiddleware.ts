@@ -42,7 +42,7 @@ export default class MashroomSessionMiddleware implements MashroomSessionMiddlew
                 try {
                     if (store) {
                         const options = {...this._options, store,};
-                        logger.info(`Enabling session with provider ${this._storeProviderName} and options:`, this._options);
+                        logger.debug(`Enabling session with provider ${this._storeProviderName} and options:`, this._options);
                         this._sessionMiddleware = session(options);
                     } else {
                         logger.warn(`Cannot enable session middleware because the store provider is not loaded (yet): ${this._storeProviderName}`);
