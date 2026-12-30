@@ -1,6 +1,6 @@
 
 import {loggingUtils} from '@mashroom/mashroom-utils';
-import {isSitePermitted, isSitePathPermitted, isPagePermitted, isAppPermitted, isProxyAccessPermitted} from '../../../src/backend/utils/security-utils';
+import {isSitePermitted, isSitePathPermitted, isPagePermitted, isAppPermitted, isProxyAccessPermitted, calculatePermissions} from '../../../src/backend/utils/security-utils';
 import {setPortalPluginConfig} from '../../../src/backend/context/global-portal-context';
 
 const portalConfig: any = {
@@ -256,6 +256,29 @@ describe('security-utils', () => {
 
 
         expect(await isProxyAccessPermitted(req, restProxyDef, loggingUtils.dummyLoggerFactory())).toBe(false);
+    });
+
+    it('grants no permissions if determineRolePermissions fails', async () => {
+        const req: any = {
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+            },
+        };
+        const portalApp: any = {
+            name: 'Test App',
+            rolePermissions: {
+                perm1: ['Role1'],
+            },
+        };
+        const user: any = {username: 'john', roles: ['Role1']};
+        const registryWith = (determineRolePermissions: any): any => ({
+            portalAppEnhancements: [{name: 'Test Enhancement', order: 1, plugin: {determineRolePermissions}}],
+        });
+
+        expect(await calculatePermissions(portalApp, registryWith(async () => { throw new Error('async'); }), user, req)).toEqual({});
+        expect(await calculatePermissions(portalApp, registryWith(() => { throw new Error('sync'); }), user, req)).toEqual({});
+        // Undefined still falls back to the static definition
+        expect(await calculatePermissions(portalApp, registryWith(async () => undefined), user, req)).toEqual({perm1: true});
     });
 
 });

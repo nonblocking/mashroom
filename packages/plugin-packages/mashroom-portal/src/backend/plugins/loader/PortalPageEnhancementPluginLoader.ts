@@ -103,7 +103,8 @@ export default class PortalPageEnhancementPluginLoader implements MashroomPlugin
             plugin: enhancementPlugin,
         };
 
-        this._logger.info('Registering portal page enhancement:', JSON.stringify({enhancement}));
+        // Never log the plugin instance, it might contain secrets
+        this._logger.info('Registering portal page enhancement:', JSON.stringify({enhancement: {...enhancement, plugin: undefined}}));
         this._registry.registerPortalPageEnhancement(enhancement);
     }
 

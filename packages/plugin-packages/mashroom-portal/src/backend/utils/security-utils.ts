@@ -135,9 +135,16 @@ export const calculatePermissions = async (portalApp: MashroomPortalApp, pluginR
 
     const appEnhancementPluginWithDetermineRolePermissions = getEnhancementPluginWithDetermineRolePermissions(portalApp.name, pluginRegistry);
     if (appEnhancementPluginWithDetermineRolePermissions) {
-        const permissions = await appEnhancementPluginWithDetermineRolePermissions.plugin.determineRolePermissions!(portalApp, user ?? null, req);
+        const logger = req.pluginContext.loggerFactory('mashroom.portal');
+        let permissions;
+        try {
+            permissions = await appEnhancementPluginWithDetermineRolePermissions.plugin.determineRolePermissions!(portalApp, user ?? null, req);
+        } catch (e) {
+            // Fail closed: The static rolePermissions could grant more than the plugin would have
+            logger.error(`Determining role permissions for Portal App ${portalApp.name} with plugin ${appEnhancementPluginWithDetermineRolePermissions.name} failed! Granting no permissions.`, e);
+            return {};
+        }
         if (permissions) {
-            const logger = req.pluginContext.loggerFactory('mashroom.portal');
             logger.debug(`Role permissions for Portal App ${portalApp.name} calculated by config plugin ${appEnhancementPluginWithDetermineRolePermissions.name}:`, permissions);
             return permissions;
         }

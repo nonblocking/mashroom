@@ -49,4 +49,32 @@ describe('PortalAppEnhancementPluginLoader', () => {
         expect(registry.portalAppEnhancements[0].order).toBe(222);
     });
 
+    it('does not log the plugin instance', async () => {
+        const info = jest.fn();
+        const loggerFactory: any = () => ({info});
+        class TestPlugin {
+            private _apiKey = 'top-secret';
+            applyTo() {
+                return !!this._apiKey;
+            }
+        }
+        const instance = new TestPlugin();
+        const plugin: any = {
+            name: 'Portal App Enhancement 1',
+            loadBootstrap: async () => () => instance,
+            pluginDefinition: {
+                bootstrap: './dist/mashroom-bootstrap.js',
+            },
+        };
+
+        const registry = new MashroomPortalPluginRegistry();
+        const loader = new PortalAppEnhancementPluginLoader(registry, loggerFactory);
+        await loader.load(plugin, {order: 222}, {} as any);
+
+        expect(registry.portalAppEnhancements[0].plugin?.applyTo?.('foo')).toBe(true);
+        expect(info).toHaveBeenCalledTimes(1);
+        expect(JSON.stringify(info.mock.calls)).toContain('Portal App Enhancement 1');
+        expect(JSON.stringify(info.mock.calls)).not.toContain('top-secret');
+    });
+
 });
