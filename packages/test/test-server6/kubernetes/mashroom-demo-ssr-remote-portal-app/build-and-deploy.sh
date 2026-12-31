@@ -1,7 +1,8 @@
 #!/bin/bash
 
 source ../set-env.sh
-REPO_PATH=`mktemp -d -t mashroom-demo-ssr-remote-portal-app`
+# Resolve symlinks (/var on macOS), otherwise npm --prefix fails or writes a broken package-lock.json
+REPO_PATH=$(realpath "$(mktemp -d -t mashroom-demo-ssr-remote-portal-app)")
 echo "Cloning repo into: $REPO_PATH"
 
 # Checkout

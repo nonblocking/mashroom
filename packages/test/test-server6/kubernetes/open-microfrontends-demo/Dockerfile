@@ -1,4 +1,4 @@
-FROM node:24.12.0-slim
+FROM node:26.15.1-slim
 WORKDIR /opt/app
 COPY host-backend-integration-api-proxy-security/microfrontend/dist ./dist
 COPY host-backend-integration-api-proxy-security/microfrontend/package*.json ./

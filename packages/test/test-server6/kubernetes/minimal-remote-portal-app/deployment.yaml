@@ -25,7 +25,8 @@ spec:
                             cpu: 250m
                             memory: 120Mi
                     ports:
-                        -   containerPort: 8008
+                        -   name: http
+                            containerPort: 8008
                     readinessProbe:
                         httpGet:
                             path: /
