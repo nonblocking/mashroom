@@ -101,4 +101,85 @@ describe('MashroomOpenMicrofrontendsPluginPackageDefinitionBuilder', () => {
         });
     });
 
+    describe('open-microfrontends.org/description-path hint', () => {
+        const remoteHost = 'http://localhost:3333';
+        const descriptionFile = resolve(__dirname, '../mock/description.yaml');
+        const logger: any = {
+            debug: jest.fn(),
+            info: jest.fn(),
+            warn: jest.fn(),
+            error: jest.fn(),
+        };
+
+        // The mapping of the mock description logs warnings as well
+        const getPathWarnings = () => logger.warn.mock.calls.map(([message]: [string]) => message)
+            .filter((message: string) => message.includes('configured path'));
+
+        const buildDefinition = (descriptionPath: string) =>
+            new MashroomOpenMicrofrontendsPluginPackageDefinitionBuilder((() => logger) as any).buildDefinition(new URL(remoteHost), {
+                packageName: 'my-omf-microfrontend',
+                packageVersion: '1.0.1',
+                'open-microfrontends.org/description-path': descriptionPath,
+            });
+
+        beforeEach(() => {
+            nock.cleanAll();
+            jest.clearAllMocks();
+        });
+
+        afterAll(() => {
+            nock.cleanAll();
+        });
+
+        it('has precedence over the default paths', async () => {
+            const customPath = nock(remoteHost).get('/custom/my-description.yaml').replyWithFile(200, descriptionFile);
+            const defaultPath = nock(remoteHost).get('/microfrontends.yaml').replyWithFile(200, descriptionFile);
+
+            const definitions = await buildDefinition('/custom/my-description.yaml');
+
+            expect(definitions?.length).toBe(1);
+            expect(definitions![0].definition.plugins[0].name).toBe('My First Microfrontend');
+            expect(customPath.isDone()).toBe(true);
+            expect(defaultPath.isDone()).toBe(false);
+            expect(getPathWarnings()).toEqual([]);
+        });
+
+        it('falls back to the default paths if no description exists there', async () => {
+            const customPath = nock(remoteHost).get('/wrong.yaml').reply(404);
+            nock(remoteHost).get('/microfrontends.yaml').replyWithFile(200, descriptionFile);
+
+            const definitions = await buildDefinition('/wrong.yaml');
+
+            expect(definitions?.length).toBe(1);
+            expect(customPath.isDone()).toBe(true);
+            expect(getPathWarnings().length).toBe(1);
+            expect(getPathWarnings()[0]).toContain('/wrong.yaml');
+        });
+
+        it('falls back to the default paths if it is invalid', async () => {
+            nock(remoteHost).get('/microfrontends.yaml').replyWithFile(200, descriptionFile);
+
+            const definitions = await buildDefinition('http://');
+
+            expect(definitions?.length).toBe(1);
+            expect(logger.error).toHaveBeenCalledTimes(1);
+            expect(getPathWarnings().length).toBe(1);
+        });
+
+        it('requests a default path only once if it is configured explicitly', async () => {
+            let requests = 0;
+            nock(remoteHost).get('/microfrontends.yaml').times(2).reply(() => {
+                requests ++;
+                return [404];
+            });
+            nock(remoteHost).get('/microfrontends.json').reply(404);
+
+            const definitions = await buildDefinition('/microfrontends.yaml');
+
+            expect(definitions).toBeNull();
+            expect(requests).toBe(1);
+            expect(getPathWarnings().length).toBe(1);
+        });
+    });
+
 });

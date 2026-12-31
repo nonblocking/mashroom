@@ -62,11 +62,10 @@ Select all services with the label *microfrontends=true* and not label *channel=
 
 You can use annotations on Kubernetes services to help Mashroom understand the setup:
 
-| Annotation                                         | Description                                                                                                                                                           | Default                        |
-|----------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
-| mashroom-server.com/remote-plugins-definition-path | The path of the plugins definition                                                                                                                                    | /mashroom.json, /mashroom.yaml |
-| open-microfrontends.org/microfrontends             | The service actually contains OpenMicrofrontend compliant Apps, requires [mashroom-portal-open-microfrontends-support](../mashroom-portal-open-microfrontends-support) |                                |
-| open-microfrontends.org/description-path           | The path of the OpenMicrofrontends description                                                                                                                        | /microfrontends.yaml           |
+| Annotation                                         | Description                                                                                                                                                           | Default                                    |
+|----------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------|
+| mashroom-server.com/remote-plugins-definition-path | The path of the plugins definition                                                                                                                                    | /mashroom.json, /mashroom.yaml             |
+| open-microfrontends.org/description-path           | The path of the OpenMicrofrontends description, if the service exposes OpenMicrofrontend compliant Apps, requires [mashroom-portal-open-microfrontends-support](../mashroom-portal-open-microfrontends-support)  | /microfrontends.yaml, /microfrontends.json |
 
 ## How registration and updates work
 

@@ -9,6 +9,7 @@ import type {
 } from '@mashroom/mashroom/type-definitions';
 
 const KNOWN_OPEN_MICROFRONTENDS_DESCRIPTOR_PATHS = ['/microfrontends.yaml', '/microfrontends.json'];
+const SCANNER_HINT_DESCRIPTION_PATH = 'open-microfrontends.org/description-path';
 
 export default class MashroomOpenMicrofrontendsPluginPackageDefinitionBuilder implements MashroomPluginPackageDefinitionBuilder {
 
@@ -36,16 +37,24 @@ export default class MashroomOpenMicrofrontendsPluginPackageDefinitionBuilder im
             return null;
         }
 
+        // There might be a hint where to look for the description
+        const descriptionPathHint: string | undefined = scannerHints[SCANNER_HINT_DESCRIPTION_PATH];
+        const descriptorPaths = descriptionPathHint ?
+            [descriptionPathHint, ...KNOWN_OPEN_MICROFRONTENDS_DESCRIPTOR_PATHS.filter((path) => path !== descriptionPathHint)] :
+            KNOWN_OPEN_MICROFRONTENDS_DESCRIPTOR_PATHS;
+
         let descriptor: any;
-        for (const path of KNOWN_OPEN_MICROFRONTENDS_DESCRIPTOR_PATHS) {
-            const descriptorURL = new URL(path, packageUrl);
+        for (const path of descriptorPaths) {
             try {
-                descriptor = await fetchRemoteJSONorYAML(descriptorURL, this.#logger);
+                descriptor = await fetchRemoteJSONorYAML(new URL(path, packageUrl), this.#logger);
                 if (descriptor) {
                     break;
                 }
             } catch (e) {
-                this.#logger.error(`Fetching OpenMicrofrontends descriptor from ${descriptorURL} failed!`, e);
+                this.#logger.error(`Fetching OpenMicrofrontends descriptor ${path} from ${packageUrl} failed!`, e);
+            }
+            if (path === descriptionPathHint) {
+                this.#logger.warn(`No OpenMicrofrontends description found at the configured path ${path} of ${packageUrl}. Trying the default paths.`);
             }
         }
 
