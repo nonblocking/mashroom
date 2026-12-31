@@ -3,7 +3,7 @@ import {KubeConfig} from '@kubernetes/client-node';
 import WatchWithReconnect from './WatchWithReconnect';
 
 import type {
-    KubernetesConnector as KubernetesConnectorType, KubernetesWatchCallback,
+    KubernetesConnector as KubernetesConnectorType, KubernetesResyncCallback, KubernetesWatchCallback,
     KubernetesWatcher
 } from '../types';
 import type {V1Namespace, V1Pod, V1Service} from '@kubernetes/client-node';
@@ -36,12 +36,12 @@ export default class KubernetesConnector implements KubernetesConnectorType {
         }, cb);
     }
 
-    async watchPods(namespace: string, cb: KubernetesWatchCallback<V1Pod>): Promise<KubernetesWatcher> {
+    async watchPods(namespace: string, cb: KubernetesWatchCallback<V1Pod>, onResync?: KubernetesResyncCallback): Promise<KubernetesWatcher> {
         if (!this._watch) {
             await this.#init();
         }
         return this._watch!.watch(`/api/v1/namespaces/${namespace}/pods`, {
-        }, cb);
+        }, cb, onResync);
     }
 
     async #init() {

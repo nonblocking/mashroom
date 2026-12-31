@@ -1,5 +1,5 @@
 import context from '../context';
-import updatePluginPackageService from './updatePluginPackageService';
+import {scheduleServiceUpdate} from './scheduleServiceUpdate';
 import type {MashroomLogger} from '@mashroom/mashroom/type-definitions';
 import type {V1Pod} from '@kubernetes/client-node';
 import type {KubernetesContainer, KubernetesWatchCallback} from '../types';
@@ -9,8 +9,8 @@ export default (logger: MashroomLogger): KubernetesWatchCallback<V1Pod> => (even
         return;
     }
 
-    // IMPORTANT: we consider only Pods which are running and where all containers are ready
-    if (pod.status?.phase !== 'Running' || pod.status?.containerStatuses?.find((cs) => !cs.ready)) {
+    // IMPORTANT: we consider only Pods which are running, not terminating and where all containers are ready
+    if (pod.metadata.deletionTimestamp || pod.status?.phase !== 'Running' || pod.status?.containerStatuses?.find((cs) => !cs.ready)) {
         event = 'DELETED';
     }
 
@@ -22,11 +22,11 @@ export default (logger: MashroomLogger): KubernetesWatchCallback<V1Pod> => (even
             const containers: Array<KubernetesContainer> = [];
             if (pod.spec?.containers) {
                 pod.spec.containers.forEach((container) => {
-                    const containerPort = container.ports?.[0]?.containerPort;
+                    const ports = (container.ports ?? []).flatMap(({containerPort, name}) => name ? [String(containerPort), name] : [String(containerPort)]);
                     const imageVersion = container.image ? container.image.split(':').pop() : undefined;
-                    if (containerPort && imageVersion) {
+                    if (ports.length > 0 && imageVersion) {
                         containers.push({
-                            containerPort: String(containerPort),
+                            ports,
                             imageVersion,
                         });
                     }
@@ -39,6 +39,8 @@ export default (logger: MashroomLogger): KubernetesWatchCallback<V1Pod> => (even
                 namespace: pod.metadata.namespace,
                 labels: {},
                 containers,
+                // The watch API delivers the timestamp as string
+                created: pod.metadata.creationTimestamp ? new Date(pod.metadata.creationTimestamp).getTime() : Date.now(),
                 lastModified: Date.now(),
             };
             context.runningPods.push(kubernetesPod);
@@ -48,7 +50,7 @@ export default (logger: MashroomLogger): KubernetesWatchCallback<V1Pod> => (even
         kubernetesPod.lastModified = Date.now();
 
         // Update all services
-        context.services.forEach((service) => updatePluginPackageService(service, undefined, logger));
+        context.services.forEach((service) => scheduleServiceUpdate(service, logger));
 
     } else if (event === 'DELETED') {
         logger.debug(`Kubernetes Pod removed: ${pod.metadata.name}, namespace: ${pod.metadata.namespace}`);
@@ -58,7 +60,7 @@ export default (logger: MashroomLogger): KubernetesWatchCallback<V1Pod> => (even
             context.runningPods = context.runningPods.filter((p) => p.uid !== kubernetesPod.uid);
 
             // Update all services
-            context.services.forEach((service) => updatePluginPackageService(service, undefined, logger));
+            context.services.forEach((service) => scheduleServiceUpdate(service, logger));
         }
     }
 };

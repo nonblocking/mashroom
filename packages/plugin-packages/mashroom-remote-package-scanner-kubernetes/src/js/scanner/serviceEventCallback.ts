@@ -1,7 +1,7 @@
 import {URL} from 'url';
 import context from '../context';
-import updatePluginPackageService from './updatePluginPackageService';
 import removePluginPackageService from './removePluginPackageService';
+import {scheduleServiceUpdate} from './scheduleServiceUpdate';
 import type {MashroomLogger} from '@mashroom/mashroom/type-definitions';
 import type {V1Service} from '@kubernetes/client-node';
 import type {KubernetesWatchCallback} from '../types';
@@ -29,16 +29,16 @@ export default (serviceNameFilter: RegExp, logger: MashroomLogger): KubernetesWa
                 firstSeen: Date.now(),
                 targetPort: undefined,
                 url: undefined,
+                registeredUrl: undefined,
                 selector: service.spec?.selector,
                 runningPods: 0,
                 imageVersion: undefined,
+                updateInProgress: false,
                 lastModified: Date.now(),
                 error: null,
             };
             context.services.push(kubernetesService);
         }
-
-        const previousUrl = kubernetesService.url;
 
         const headlessService = service?.spec?.clusterIP?.toLowerCase() === 'none';
         const ports = service?.spec?.ports;
@@ -56,6 +56,7 @@ export default (serviceNameFilter: RegExp, logger: MashroomLogger): KubernetesWa
             url = new URL(serviceUrl);
         }
 
+        kubernetesService.annotations = annotations;
         kubernetesService.targetPort = targetPort;
         kubernetesService.url = url;
         kubernetesService.selector = service.spec?.selector;
@@ -64,7 +65,7 @@ export default (serviceNameFilter: RegExp, logger: MashroomLogger): KubernetesWa
             kubernetesService.error = 'Headless Service';
         }
 
-        updatePluginPackageService(kubernetesService, previousUrl, logger);
+        scheduleServiceUpdate(kubernetesService, logger);
 
     } else if (event === 'DELETED') {
         logger.debug(`Kubernetes Service removed: ${service.metadata.name}, namespace: ${namespace}`);

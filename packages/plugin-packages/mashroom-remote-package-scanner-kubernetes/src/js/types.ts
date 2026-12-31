@@ -6,10 +6,15 @@ import type {MashroomPluginScannerCallback} from '@mashroom/mashroom/type-defini
 export type KUBERNETES_WATCH_EVENTS = 'ADDED' | 'MODIFIED' | 'DELETED';
 export type KubernetesWatchCallback<RES> = (event: KUBERNETES_WATCH_EVENTS, apiObj: RES) => void;
 
+/**
+ * Called after a reconnect when all existing objects have been reported again
+ */
+export type KubernetesResyncCallback = (connectTs: number) => void;
+
 export interface KubernetesConnector {
     watchNamespaces(labelSelector: string, cb: KubernetesWatchCallback<V1Namespace>): Promise<KubernetesWatcher>;
     watchServices(namespace: string, labelSelector: string | undefined, cb: KubernetesWatchCallback<V1Service>): Promise<KubernetesWatcher>;
-    watchPods(namespace: string, cb: KubernetesWatchCallback<V1Pod>): Promise<KubernetesWatcher>;
+    watchPods(namespace: string, cb: KubernetesWatchCallback<V1Pod>, onResync?: KubernetesResyncCallback): Promise<KubernetesWatcher>;
 }
 
 export type KubernetesWatcher = {
@@ -26,20 +31,28 @@ export type KubernetesService = {
     readonly uid: string;
     readonly name: string;
     readonly namespace: string | undefined;
-    readonly annotations: Record<string, string>;
     readonly firstSeen: number;
+    annotations: Record<string, string>;
+    // The annotations used for the currently registered version
+    registeredAnnotations?: Record<string, string>;
     targetPort: string | undefined;
     url: URL | undefined;
+    // The URL currently registered as plugin package
+    registeredUrl: URL | undefined;
     selector: Record<string, string> | undefined;
     runningPods: number;
+    // The image version currently registered
     imageVersion: string | undefined;
+    // Pods with different image versions are running
+    updateInProgress: boolean;
     lastModified: number;
     error: string | null;
 }
 
 export type KubernetesContainer = {
     readonly imageVersion: string;
-    readonly containerPort: string;
+    // Numbers and names of all ports
+    readonly ports: Array<string>;
 }
 
 export type KubernetesRunningPod = {
@@ -47,6 +60,7 @@ export type KubernetesRunningPod = {
     readonly name: string;
     readonly namespace: string | undefined;
     readonly containers: Array<KubernetesContainer>;
+    readonly created: number;
     labels: Record<string, string>;
     lastModified: number;
 }

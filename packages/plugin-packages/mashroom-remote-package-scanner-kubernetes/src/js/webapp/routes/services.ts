@@ -33,6 +33,9 @@ export default (request: Request, response: Response) => {
                 if (errors) {
                     status ='Error';
                     statusClass = 'error';
+                } else if (service.updateInProgress) {
+                    status = 'Update in progress';
+                    statusClass = 'processing';
                 } else if (pluginPackage?.status === 'processing') {
                     status = 'Processing';
                     statusClass = 'processing';

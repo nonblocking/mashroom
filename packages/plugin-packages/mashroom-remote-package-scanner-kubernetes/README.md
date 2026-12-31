@@ -68,6 +68,45 @@ You can use annotations on Kubernetes services to help Mashroom understand the s
 | open-microfrontends.org/microfrontends             | The service actually contains OpenMicrofrontend compliant Apps, requires [mashroom-portal-open-microfrontends-support](../mashroom-portal-open-microfrontends-support) |                                |
 | open-microfrontends.org/description-path           | The path of the OpenMicrofrontends description                                                                                                                        | /microfrontends.yaml           |
 
+## How registration and updates work
+
+A Kubernetes service is registered as remote plugin package as soon as at least one Pod is available. A Pod is considered if
+
+ * it is in the same namespace as the service and matches the service *selector*
+ * it is running, all its containers are ready, and it is not terminating
+ * one of its containers declares the *targetPort* of the service in *ports*, either by number (*containerPort*) or by *name*
+
+The image tag of that container is used as version of the plugin package. It has precedence over the version in *package.json* and the build manifest,
+and doesn't need to be a valid semantic version. Changes are processed with a short delay (about 1 second).
+
+| Situation                                        | What happens                                                                                                                                                         |
+|--------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| The first Pod is available                       | The plugin package is registered with the image tag as version                                                                                                       |
+| Rolling update: Pods with different tags running | The current version is kept and the Admin UI shows *Update in progress*, because until the update is finished any request could be answered by an old or a new Pod    |
+| Rolling update finished: all Pods have one tag   | The plugin package is updated to the new version                                                                                                                     |
+| Mashroom gets started during a rolling update    | The plugin package is registered with the image tag of the **oldest** Pod and updated when the rolling update is finished                                            |
+| No Pod is available anymore                      | The plugin package is removed                                                                                                                                        |
+| No container declares the *targetPort*           | The Admin UI shows an error. The plugin package is not registered, or the current version is kept                                                                    |
+| The connection to the Kubernetes API is lost     | The plugin reconnects automatically. Pods deleted in the meantime are removed a few seconds later                                                                    |
+
+**Not supported**
+
+ * Canary deployments, or any other setup where Pods with different image tags run permanently behind the same service:
+   the current version is kept, and the Admin UI permanently shows *Update in progress*
+ * Updates that reuse an image tag (e.g. *latest*): a new image with the same tag is not detected, so always use a new tag for a new version
+ * Headless services
+
+> [!NOTE]
+> During a rolling update the assets of the current version might already be delivered by a new Pod.
+> So, if the asset names contain a hash, loading them can temporarily fail until the update is finished.
+>
+> This can be mitigated if a reverse proxy is caching static assets, which is always a good idea.
+
+> [!NOTE]
+> Changed annotations of a service (e.g. a new *mashroom-server.com/remote-plugins-definition-path*) are only applied together with a new image tag,
+> so the service and the deployment should be updated at the same time.
+> To apply them without a new image tag, re-create the service, scale the deployment down to zero and up again, or restart Mashroom.
+
 ## Setup Kubernetes access
 
 This plugin uses the Kubernetes API and requires the following permissions:

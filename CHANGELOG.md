@@ -5,6 +5,14 @@
 
  * Kubernetes Remote Package Scanner: Fixed the update of remote packages if only the image tag changes but not the version in *package.json*.
    The image tag now always has precedence and is shown as version of the Portal Apps
+ * Kubernetes Remote Package Scanner: During a rolling update the current version is kept until all Pods have the same image tag,
+   in the meantime the Admin UI shows *Update in progress*. Image tags no longer need to be valid semantic versions
+ * Kubernetes Remote Package Scanner: Added support for services with named target ports and containers with multiple ports
+ * Kubernetes Remote Package Scanner: Fixed the determination of the running Pods: Pods in other namespaces, terminating Pods
+   and Pods deleted during a connection loss are no longer considered
+ * Kubernetes Remote Package Scanner: Fixed changed service annotations (e.g. *mashroom-server.com/remote-plugins-definition-path*) being ignored,
+   they are now applied together with the next image tag
+ * Kubernetes Remote Package Scanner: Errors during the processing of Kubernetes events are no longer swallowed
  * Portal: The instances of *portal-app-enhancement* and *portal-page-enhancement* plugins are no longer logged during registration because they might contain secrets
  * Portal: Pages and proxy requests no longer fail if *determineRolePermissions()* of a *portal-app-enhancement* plugin throws an error, no permissions are granted in that case
  * MCP Server: Fixed the *waitFor* parameter of *register-remote-portal-app*, it was ignored and the tool always waited up to 20 seconds

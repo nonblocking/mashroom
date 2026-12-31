@@ -2,6 +2,8 @@ import context from '../context';
 import serviceEventCallback from './serviceEventCallback';
 import podEventCallback from './podEventCallback';
 import removePluginPackageService from './removePluginPackageService';
+import removeStalePods from './removeStalePods';
+import {cancelScheduledServiceUpdates} from './scheduleServiceUpdate';
 import type {V1Namespace} from '@kubernetes/client-node';
 import type {KUBERNETES_WATCH_EVENTS, KubernetesConnector, KubernetesWatcher} from '../types';
 import type {
@@ -59,6 +61,7 @@ export default class KubernetesRemotePluginPackagesScanner implements MashroomPl
     }
 
     async stop() {
+        cancelScheduledServiceUpdates();
         // Abort all watches
         for (const namespaceWatcher of this._namespaceWatchers) {
             namespaceWatcher.abort();
@@ -105,7 +108,8 @@ export default class KubernetesRemotePluginPackagesScanner implements MashroomPl
 
         try {
             podsWatchers.push(await this._kubernetesConnector.watchPods(namespace,
-                podEventCallback(this._logger)));
+                podEventCallback(this._logger),
+                (connectTs) => removeStalePods(namespace, connectTs, this._logger)));
         } catch (e) {
             this._logger.error(`Watching Kubernetes Pods in Namespace ${namespace} failed!`, e);
         }

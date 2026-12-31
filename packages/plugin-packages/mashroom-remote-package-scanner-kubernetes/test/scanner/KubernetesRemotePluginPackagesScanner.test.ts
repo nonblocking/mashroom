@@ -1,5 +1,6 @@
 import {loggingUtils} from '@mashroom/mashroom-utils';
 import KubernetesRemotePluginPackagesScanner from '../../src/js/scanner/KubernetesRemotePluginPackagesScanner';
+import {SERVICE_UPDATE_DELAY_MS} from '../../src/js/scanner/scheduleServiceUpdate';
 import context from '../../src/js/context';
 
 const scannerCallback = {
@@ -13,6 +14,8 @@ const mockKubernetesConnector = {
     watchServices: jest.fn(),
     watchPods: jest.fn(),
 };
+
+const waitForServiceUpdates = () => new Promise((resolve) => setTimeout(resolve, SERVICE_UPDATE_DELAY_MS + 100));
 
 describe('KubernetesRemotePluginPackagesScanner', () => {
 
@@ -90,6 +93,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
 
         await scanner.start();
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(2);
 
@@ -187,6 +191,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
 
         await scanner.start();
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(2);
 
@@ -243,7 +248,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
                 metadata: {
                     uid: '1',
                     name: 'pod1',
-                    namespace: 'dev-namespace2',
+                    namespace: 'dev-namespace1',
                     labels: {
                         app: 'my-remote-app',
                     }
@@ -267,6 +272,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
 
         await scanner.start();
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(2);
 
@@ -313,10 +319,12 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             annotations: {},
             targetPort: '8088',
             url: new URL('http://my-remote-app.dev-namespace1:6066'),
+            registeredUrl: new URL('http://my-remote-app.dev-namespace1:6066'),
             selector: {},
             error: null,
             lastModified: 0,
             firstSeen: 0,
+            updateInProgress: false,
             imageVersion: undefined,
             runningPods: 0,
         });
@@ -325,6 +333,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
 
         await scanner.start();
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(1);
 
@@ -367,12 +376,14 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             annotations: {},
             targetPort: '8088',
             url: new URL('http://my-remote-app.dev-namespace1:6066'),
+            registeredUrl: new URL('http://my-remote-app.dev-namespace1:6066'),
             selector: {
                 app: 'my-remote-app',
             },
             error: null,
             lastModified: 0,
             firstSeen: 0,
+            updateInProgress: false,
             imageVersion: '1.0.1',
             runningPods: 1,
         });
@@ -384,6 +395,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
                 app: 'my-remote-app',
             },
             containers: [],
+            created: 0,
             lastModified: 0,
         });
 
@@ -391,6 +403,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
 
         await scanner.start();
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(2);
 
@@ -453,6 +466,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
 
         await scanner.start();
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(2);
         expect(context.services[1].url?.toString()).toBe('http://my-remote-app.dev-namespace2:6066/');
@@ -477,7 +491,7 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             }
         });
 
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await waitForServiceUpdates();
 
         expect(context.services.length).toBe(2);
         expect(context.services[1].url?.toString()).toBe('http://my-remote-app.dev-namespace2:6067/');
@@ -490,6 +504,27 @@ describe('KubernetesRemotePluginPackagesScanner', () => {
             packageName: 'my-remote-app',
             packageVersion: '1.0.0',
         });
+    });
+
+    it('removes pods deleted while the watcher was disconnected', async () => {
+        mockKubernetesConnector.watchServices.mockImplementation(async () => new AbortController());
+        mockKubernetesConnector.watchPods.mockImplementation(async () => new AbortController());
+
+        const scanner = new KubernetesRemotePluginPackagesScanner(null, ['dev-namespace2'], undefined, '.*',
+            mockKubernetesConnector, loggingUtils.dummyLoggerFactory);
+        await scanner.start();
+        await waitForServiceUpdates();
+
+        context.runningPods = [
+            {uid: '1', name: 'deleted', namespace: 'dev-namespace2', labels: {}, containers: [], created: 0, lastModified: 999},
+            {uid: '2', name: 'existing', namespace: 'dev-namespace2', labels: {}, containers: [], created: 0, lastModified: 1000},
+        ];
+        const onResync = mockKubernetesConnector.watchPods.mock.calls[0][2];
+        onResync(1000);
+
+        expect(context.runningPods.map(({name}) => name)).toEqual(['existing']);
+
+        await scanner.stop();
     });
 
 });
