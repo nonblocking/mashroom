@@ -19,7 +19,7 @@
         "@babel/preset-env": "^7.29.7",
         "@babel/preset-react": "^7.29.7",
         "@babel/preset-typescript": "^7.29.7",
-        "@lavamoat/allow-scripts": "^5.1.0",
+        "@lavamoat/allow-scripts": "^5.1.1",
         "@types/jest": "^30.0.0",
         "@types/node": "^22.20.5",
         "@typescript-eslint/eslint-plugin": "^8.72.1",
@@ -74,7 +74,7 @@
             "sass>@parcel/watcher": false,
             "jest>@jest/core>jest-resolve>unrs-resolver": false,
             "lerna>nx>@swc/core": false,
-            "lerna>nx#24.1.1": true
+            "lerna>nx#24.0.6": true
         }
     }
 }
