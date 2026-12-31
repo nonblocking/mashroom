@@ -381,6 +381,34 @@ describe('MashroomDefaultPluginPackageDefinitionBuilder', () => {
         });
     });
 
+    it('gives the version from the scannerHints precedence over package.json on a remote host', async () => {
+        const remoteHost = new URL('http://my-remote-app.io:6068');
+
+        nock(remoteHost.toString())
+            .get('/package.json')
+            .reply(200, {
+                name: 'test2',
+                version: '2.1.1',
+            });
+        nock(remoteHost.toString())
+            .get('/mashroom.json')
+            .reply(200, pluginsDefinition);
+
+        const pluginDefinitionBuilder = new MashroomDefaultPluginPackageDefinitionBuilder({
+            externalPluginConfigFileNames: ['mashroom']
+        } as any, loggingUtils.dummyLoggerFactory);
+
+        const pluginPackageDefinitions = await pluginDefinitionBuilder.buildDefinition(remoteHost, {
+            packageName: 'test3',
+            packageVersion: '3.1.1',
+        });
+
+        expect(pluginPackageDefinitions![0].meta).toEqual({
+            name: 'test2',
+            version: '3.1.1',
+        });
+    });
+
     it('uses the scannerHints if no package.json can be found on a remote host', async () => {
         const remoteHost = new URL('http://my-remote-app.io:6068');
 

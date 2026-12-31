@@ -3,6 +3,8 @@
 
 ## [unreleased]
 
+ * Kubernetes Remote Package Scanner: Fixed the update of remote packages if only the image tag changes but not the version in *package.json*.
+   The image tag now always has precedence and is shown as version of the Portal Apps
  * Portal: The instances of *portal-app-enhancement* and *portal-page-enhancement* plugins are no longer logged during registration because they might contain secrets
  * Portal: Pages and proxy requests no longer fail if *determineRolePermissions()* of a *portal-app-enhancement* plugin throws an error, no permissions are granted in that case
  * MCP Server: Fixed the *waitFor* parameter of *register-remote-portal-app*, it was ignored and the tool always waited up to 20 seconds

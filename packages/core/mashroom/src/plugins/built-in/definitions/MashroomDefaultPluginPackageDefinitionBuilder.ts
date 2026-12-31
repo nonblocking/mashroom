@@ -78,7 +78,7 @@ export default class MashroomDefaultPluginPackageDefinitionBuilder implements Ma
         if (packageJson) {
             meta = {
                 name: packageJson.name,
-                version: buildManifestVersion ?? packageJson.version,
+                version: scannerHints.packageVersion ?? buildManifestVersion ?? packageJson.version,
                 description: packageJson.description,
                 homepage: packageJson.homepage,
                 author: this._authorToString(packageJson.author),
