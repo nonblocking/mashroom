@@ -204,21 +204,25 @@ export default class LdapClientImpl implements LdapClient {
     }
 
     private async getSearchClient(): Promise<LdapTsClient> {
-        if (this._searchClient && this._searchClient.isConnected) {
+        // Don't check isConnected here, a reconnected client is not authenticated
+        if (this._searchClient?.isBound) {
             return this._searchClient;
         }
 
         try {
             const searchClient = await this._createLdapTsClient();
-            const bind = async () => {
+            try {
+                await searchClient.bind(this._bindDN, this._bindCredentials);
+            } catch (error) {
+                this._logger.error(`Binding with user ${this._bindDN} failed`, error);
+                this._searchClient = null;
                 try {
-                    await searchClient.bind(this._bindDN, this._bindCredentials);
-                } catch (error) {
-                    this._logger.error(`Binding with user ${this._bindDN} failed`, error);
-                    this._searchClient = null;
+                    await searchClient.unbind();
+                } catch {
+                    // Ignore
                 }
-            };
-            await bind();
+                throw error;
+            }
             this._searchClient = searchClient;
             return this._searchClient;
         } catch (error) {

@@ -60,7 +60,8 @@ And configure this plugin like this in the server config file:
  * _bindDN_: The bind user for searching
  * _bindCredentials_: The password for the bind user
  * _baseDN_: The base DN for searches (can be empty)
- * _userSearchFilter_: The user search filter, _@username@_ will be replaced by the actual username entered in the login form
+ * _userSearchFilter_: The user search filter, all occurrences of _@username@_ will be replaced by the actual username entered in the login form,
+   e.g. `(&(objectClass=person)(|(uid=@username@)(mail=@username@)))` to allow the login with username or email address
  * _groupSearchFilter_: The group search filter (can be empty if you don't want to fetch the user groups)
  * _extraDataMapping_: Optionally map extra LDAP attributes to _user.extraData_. The key in the map is the extraData property, the value the LDAP attribute (Default: null)
  * _secretsMapping_: Optionally map extra LDAP attributes to _user.secrets_ (Default: null)

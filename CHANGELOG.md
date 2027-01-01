@@ -11,6 +11,12 @@
    Only the documented wildcards * and ** are supported in ACL paths, all other characters are now treated literally (no regular expressions)
  * Security: Fixed open redirects after login and logout (e.g. */login?redirectUrl=/\\example.com*)
  * Security: A new session is now created during login to prevent session fixation attacks
+ * Basic Wrapper Security Provider: Fixed passwords with colons and non-ASCII characters
+ * LDAP Security Provider: The username is now always spelled like in the directory, regardless of the case the user entered.
+   Previously, the same user could have multiple identities
+ * LDAP Security Provider: All occurrences of *@username@* in *userSearchFilter* are now replaced, previously only the first one was
+ * LDAP Security Provider: Fixed the escaping of special characters in the username
+ * LDAP Security Provider: If binding with *bindDN* fails users are no longer searched with an unauthenticated connection
  * Simple Security Provider: Added support for salted scrypt password hashes. SHA256 hashes still work but are deprecated
  * OpenID Connect Security Provider: PKCE is now enabled by default (*usePKCE*), and a *nonce* is used in OIDC mode
  * OpenID Connect Security Provider: The user roles are now updated when the token is refreshed

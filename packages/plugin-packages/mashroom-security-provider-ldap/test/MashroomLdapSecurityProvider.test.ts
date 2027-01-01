@@ -279,4 +279,85 @@ describe('MashroomLdapSecurityProvider', () => {
             expect(authExpiration).toBe(expiresTime);
         }
     });
+
+    const loginWithUser = async (loginName: string, userSearchFilter: string, userAttributes: any) => {
+        const mockSearchUser = jest.fn().mockResolvedValue([{
+            dn: 'uid=john,ou=users',
+            cn: 'john',
+            mail: 'john@test.com',
+            ...userAttributes,
+        }]);
+        const ldapClient: any = {
+            login: async () => { /* nothing to do */ },
+            searchUser: mockSearchUser,
+        };
+        const req: any = {
+            session: {
+                save: (cb: () => void) => cb(),
+                cookie: {
+                },
+            },
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+                services: {
+                    security: {
+                        service: {
+                            addRoleDefinition: () => { /* nothing to do */ },
+                            getExistingRoles: () => Promise.resolve([]),
+                        }
+                    }
+                }
+            },
+        };
+        const provider = new MashroomLdapSecurityProvider('/login', userSearchFilter, '', null, null,
+            null, path.resolve(__dirname, './userToRoleMapping.json'), ldapClient, '', 1800, loggingUtils.dummyLoggerFactory);
+        await provider.login(req, loginName, 'secret');
+        const [filter, extraAttributes] = mockSearchUser.mock.calls[0];
+        return {filter, extraAttributes, user: provider.getUser(req)};
+    };
+
+    it.each([
+        ['$\'', '(&(objectClass=person)(uid=$\'))'],
+        ['$`', '(&(objectClass=person)(uid=$`))'],
+        ['$&', '(&(objectClass=person)(uid=$&))'],
+        ['$$', '(&(objectClass=person)(uid=$$))'],
+        ['a*)(uid=\\', '(&(objectClass=person)(uid=a\\2A\\29\\28uid=\\5c))'],
+        ['a\0b', '(&(objectClass=person)(uid=a\\00b))'],
+    ])('escapes the username %j in the search filter', async (loginName, expectedFilter) => {
+        const {filter} = await loginWithUser(loginName, '(&(objectClass=person)(uid=@username@))', {uid: 'john'});
+        expect(filter).toBe(expectedFilter);
+    });
+
+    it.each([
+        ['different case', 'JOHN do', '(uid=@username@)', {uid: 'john do'}, 'john do'],
+        ['additional whitespaces', ' john  do ', '(uid=@username@)', {uid: 'john do'}, 'john do'],
+        ['a custom attribute', 'JOHN', '(&(objectClass=user)(sAMAccountName=@username@))', {uid: 'other', sAMAccountName: 'John'}, 'John'],
+        ['first of multiple attributes', 'JOHN', '(|(uid=@username@)(mail=@username@))', {uid: 'john'}, 'john'],
+        ['second of multiple attributes', 'JOHN@test.com', '(|(uid=@username@)(mail=@username@))', {uid: 'john'}, 'john@test.com'],
+        ['a different value in the directory', 'john', '(uid=@username@)', {uid: '1111'}, 'john'],
+        ['a missing value in the directory', 'john', '(uid=@username@)', {}, 'john'],
+        ['an unknown attribute', 'JOHN', '(uid=@username@*)', {uid: 'john'}, 'JOHN'],
+    ])('determines the username correctly: %s', async (_, loginName, userSearchFilter, userAttributes, expectedUsername) => {
+        const {user} = await loginWithUser(loginName, userSearchFilter, userAttributes);
+        expect(user?.username).toBe(expectedUsername);
+    });
+
+    it('replaces all username placeholders in the search filter', async () => {
+        const {filter, extraAttributes} = await loginWithUser('j*$&', '(|(uid=@username@)(mail=@username@)(sAMAccountName=@username@))', {});
+        expect(filter).toBe('(|(uid=j\\2A$&)(mail=j\\2A$&)(sAMAccountName=j\\2A$&))');
+        expect(extraAttributes).toEqual(['sAMAccountName']);
+    });
+
+    it('requests the attribute with the username from the directory', async () => {
+        const {extraAttributes} = await loginWithUser('john', '(sAMAccountName=@username@)', {});
+        expect(extraAttributes).toEqual(['sAMAccountName']);
+        expect((await loginWithUser('john', '(cn=@username@)', {})).extraAttributes).toEqual([]);
+    });
+
+    it('still finds the role mapping if the spelling of the username is different', async () => {
+        const {user} = await loginWithUser('USER1', '(uid=@username@)', {uid: 'User1'});
+        expect(user?.username).toBe('User1');
+        expect(user?.roles).toContain('ROLE5');
+    });
+
 });

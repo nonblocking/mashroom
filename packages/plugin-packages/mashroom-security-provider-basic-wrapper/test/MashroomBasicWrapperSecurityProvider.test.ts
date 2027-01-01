@@ -126,4 +126,42 @@ describe('MashroomBasicWrapperSecurityProvider', () => {
         expect(sendStatusMock.mock.calls[0][0]).toBe(401);
         expect(mockAuthenticate.mock.calls.length).toBe(0);
     });
+
+    const authenticateWithCredentials = async (credentials: string) => {
+        const provider = new MashroomBasicWrapperSecurityProvider('Test Provider', true, 'mashroom');
+        const mockLogin = jest.fn().mockResolvedValue({success: true});
+        const targetSecurityProvider: any = {
+            login: mockLogin,
+            authenticate: async () => ({status: 'deferred'}),
+        };
+        const req: any = {
+            headers: {
+                authorization: `Basic ${Buffer.from(credentials).toString('base64')}`,
+            },
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+                services: {
+                    security: {
+                        service: {
+                            getSecurityProvider: () => targetSecurityProvider,
+                        },
+                    },
+                },
+            },
+        };
+        const result = await provider.authenticate(req, {} as any);
+        return {status: result.status, logins: mockLogin.mock.calls.map(([, username, password]) => [username, password])};
+    };
+
+    it.each([
+        ['colons in the password', 'john:se:cret:', 'john', 'se:cret:'],
+        ['non-ASCII characters', 'jürgen:pässwörd€', 'jürgen', 'pässwörd€'],
+    ])('supports %s', async (_, credentials, username, password) => {
+        expect(await authenticateWithCredentials(credentials)).toEqual({status: 'authenticated', logins: [[username, password]]});
+    });
+
+    it('ignores credentials without separator', async () => {
+        expect(await authenticateWithCredentials('john')).toEqual({status: 'deferred', logins: []});
+    });
+
 });

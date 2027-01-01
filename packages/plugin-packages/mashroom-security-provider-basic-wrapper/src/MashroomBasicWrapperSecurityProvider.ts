@@ -24,17 +24,23 @@ export default class MashroomBasicWrapperSecurityProvider implements MashroomSec
         const authorization = this._getAuthorizationHeader(request);
         if (authorization && authorization.startsWith('Basic ')) {
             const token = authorization.split(' ')[1];
-            const buff = Buffer.from(token, 'base64');
-            const userPwd = buff.toString('ascii');
-            const [username, password] = userPwd.split(':');
+            const userPwd = Buffer.from(token, 'base64').toString('utf-8');
+            // Only the password can contain colons, see https://datatracker.ietf.org/doc/html/rfc7617#section-2
+            const separatorIndex = userPwd.indexOf(':');
+            if (separatorIndex !== -1) {
+                const username = userPwd.substring(0, separatorIndex);
+                const password = userPwd.substring(separatorIndex + 1);
 
-            const result = await this.login(request, username, password);
-            if (result.success) {
-                return {
-                    status: 'authenticated',
-                };
+                const result = await this.login(request, username, password);
+                if (result.success) {
+                    return {
+                        status: 'authenticated',
+                    };
+                } else {
+                    logger.warn(`Basic authentication failed for user: ${username}`);
+                }
             } else {
-                logger.warn(`Basic authentication failed for user: ${username}`);
+                logger.warn('Ignoring invalid Basic authorization header');
             }
         }
 

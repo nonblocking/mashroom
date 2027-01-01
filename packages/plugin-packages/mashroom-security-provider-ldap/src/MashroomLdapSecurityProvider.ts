@@ -21,6 +21,12 @@ import type {GroupToRoleMapping, UserToRoleMapping, LdapClient, LdapEntryUser, B
 const LDAP_AUTH_USER_SESSION_KEY = '__MASHROOM_SECURITY_LDAP_AUTH_USER';
 const LDAP_AUTH_EXPIRES_SESSION_KEY = '__MASHROOM_SECURITY_LDAP_AUTH_EXPIRES';
 
+// Finds the attributes that are compared with the username, e.g. uid in (&(objectClass=person)(uid=@username@))
+const USERNAME_ATTRIBUTE_PATTERN = /\(\s*([\w.-]+)\s*=\s*@username@\s*\)/g;
+
+// Always part of LdapEntryUser, so there is no need to request them as extra attributes
+const DEFAULT_USER_ATTRIBUTES = ['cn', 'sn', 'givenName', 'displayName', 'uid', 'mail'];
+
 export default class MashroomLdapSecurityProvider implements MashroomSecurityProvider {
 
     private _groupToRoleMappingPath: string | undefined | null;
@@ -95,7 +101,7 @@ export default class MashroomLdapSecurityProvider implements MashroomSecurityPro
         delete request.session[LDAP_AUTH_USER_SESSION_KEY];
     }
 
-    async login(request: Request, username: string, password: string): Promise<MashroomSecurityLoginResult> {
+    async login(request: Request, loginName: string, password: string): Promise<MashroomSecurityLoginResult> {
         const logger: MashroomLogger = request.pluginContext.loggerFactory('mashroom.security.provider.ldap');
 
         // Because LDAP accepts logins with empty passwords (simple login) we need to be extra careful here
@@ -107,11 +113,14 @@ export default class MashroomLdapSecurityProvider implements MashroomSecurityPro
         }
 
         let user: LdapEntryUser | null = null;
-        const userSearchFilter = this._userSearchFilter.replace('@username@', this._escapeSpecialCharactersInSearchFilterString(username));
+        // Use a replacer function because in a string patterns like $' would be evaluated
+        const userSearchFilter = this._userSearchFilter.replaceAll('@username@', () => this._escapeSpecialCharactersInSearchFilterString(loginName));
+        const usernameAttributes = [...this._userSearchFilter.matchAll(USERNAME_ATTRIBUTE_PATTERN)].map((match) => match[1]);
         logger.debug(`Search for users: ${userSearchFilter}`);
         const extraAttributes = [
             ...(this._secretsMapping ? Object.values(this._secretsMapping) : []),
             ...(this._extraDataMapping ? Object.values(this._extraDataMapping) : []),
+            ...usernameAttributes.filter((attribute) => !DEFAULT_USER_ATTRIBUTES.includes(attribute)),
         ];
         const users = await this._ldapClient.searchUser(userSearchFilter, extraAttributes);
         if (users.length > 0) {
@@ -142,6 +151,8 @@ export default class MashroomLdapSecurityProvider implements MashroomSecurityPro
                     failureReasonDetails: e.message,
                 };
             }
+
+            const username = this._getUsername(loginName, user, usernameAttributes);
 
             let displayName = user.displayName;
             if (!displayName && user.sn) {
@@ -219,6 +230,16 @@ export default class MashroomLdapSecurityProvider implements MashroomSecurityPro
             return null;
         }
         return request.session[LDAP_AUTH_USER_SESSION_KEY];
+    }
+
+    /*
+     * LDAP ignores case and additional whitespaces when searching for users.
+     * So, use the spelling in the directory, otherwise the same user could have multiple identities.
+     */
+    private _getUsername(loginName: string, user: LdapEntryUser, usernameAttributes: Array<string>): string {
+        const normalize = (name: string) => name.trim().replace(/\s+/g, ' ');
+        const directoryNames = usernameAttributes.map((attribute) => user[attribute]).filter((name) => typeof name === 'string');
+        return directoryNames.find((name) => normalize(loginName).localeCompare(normalize(name), 'en', {sensitivity: 'base'}) === 0) ?? loginName;
     }
 
     private async getUserGroups(user: BaseLdapEntry, logger: MashroomLogger): Promise<Array<string>> {
@@ -333,6 +354,7 @@ export default class MashroomLdapSecurityProvider implements MashroomSecurityPro
         return filter.replaceAll('\\', '\\5c')
             .replaceAll('(', '\\28')
             .replaceAll(')', '\\29')
-            .replaceAll('*', '\\2A');
+            .replaceAll('*', '\\2A')
+            .replaceAll('\0', '\\00');
     }
 }
