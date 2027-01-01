@@ -61,6 +61,26 @@ const portalApps = [
         name: 'Test App 6',
         ssrBootstrap: `${__dirname}/ssr-bootstrap3.js`,
     },
+    {
+        name: 'Shared App',
+        ssrBootstrap: `${__dirname}/ssr-bootstrap.js`,
+        cachingConfig: {ssrHtml: 'same-config'},
+    },
+    {
+        name: 'Shared Embedding App',
+        ssrBootstrap: `${__dirname}/ssr-bootstrap-embedding.js`,
+        cachingConfig: {ssrHtml: 'same-config'},
+    },
+    {
+        name: 'Uncached App',
+        ssrBootstrap: `${__dirname}/ssr-bootstrap.js`,
+        cachingConfig: {ssrHtml: 'never'},
+    },
+    {
+        name: 'Restricted App',
+        defaultRestrictViewToRoles: ['Role1'],
+        resources: {},
+    },
 ];
 
 portalApps.forEach((app) => context.pluginRegistry.registerPortalApp(app as any));
@@ -102,7 +122,7 @@ const pluginContext: any = {
         memorycache: {
             service: {
                 get: (region: string, key: string) => {
-                    if (key === '2011dbb9987eb4f8a5bf32fedc93ef67f5ad8bdec223ee0c5fc73062bf19a119') {
+                    if (key === '926b08bb6908f3b6ae95ec083d5c2b9c3d15d33f28ecb4fbd0f1d43d13b043c2') {
                         return 'content from cache';
                     }
 
@@ -350,6 +370,75 @@ describe('ssr-utils', () => {
         expect(html1).toEqual('content from cache');
         // Different language
         expect(html2).toBeFalsy();
+    });
+
+    describe('cache', () => {
+        const user1 = {username: 'user1', email: 'user1@test.com', roles: ['Role1', 'Role2']};
+        const user2 = {username: 'user2', email: 'user2@test.com', roles: []};
+
+        let cache: Map<string, any>;
+        beforeEach(() => {
+            cache = new Map();
+        });
+
+        const render = async (pluginName: string, user: any) => {
+            const req: any = {
+                params: {sitePath: 'web'},
+                pluginContext: {
+                    ...pluginContext,
+                    services: {
+                        ...pluginContext.services,
+                        security: {service: {getUser: () => user, isAdmin: () => false}},
+                        memorycache: {service: {
+                            get: async (region: string, key: string) => cache.get(key),
+                            set: async (region: string, key: string, value: any) => { cache.set(key, value); },
+                        }},
+                    },
+                },
+            };
+            const renderEmbeddedApps = async (html: string) => ({
+                resultHtml: html, serverSideRenderingInjectHeadScript: [], serverSideRenderedApps: [], embeddedPortalPageApps: {},
+            });
+            const setup: any = {appId: '1', lang: 'en', appConfig: {}};
+            return renderServerSide(pluginName, setup, renderEmbeddedApps, pluginRegistry, req, loggingUtils.dummyLoggerFactory());
+        };
+
+        it('shares results between users with policy same-config', async () => {
+            const result = await render('Shared App', user1);
+
+            expect(await render('Shared App', user2)).toBe(result);
+            expect(cache.size).toBe(1);
+        });
+
+        it('never shares results with embedded Apps between users', async () => {
+            const result1 = await render('Shared Embedding App', user1);
+            const result2 = await render('Shared Embedding App', user2);
+
+            expect(result1!.embeddedPortalPageApps['embedded-app-host'][0].appSetup.user.email).toBe('user1@test.com');
+            expect(result2!.embeddedPortalPageApps).toEqual({});
+            // Still cached per user
+            expect(await render('Shared Embedding App', user1)).toBe(result1);
+        });
+
+        it('does not use cached results if the roles of the user changed', async () => {
+            const result = await render('Test App 1', user1);
+
+            expect(await render('Test App 1', {...user1, roles: ['Role2', 'Role1']})).toBe(result);
+            expect(await render('Test App 1', {...user1, roles: ['Role1']})).not.toBe(result);
+        });
+
+        it('distinguishes between guests and a user with name anonymous', async () => {
+            const result = await render('Test App 1', null);
+
+            expect(await render('Test App 1', null)).toBe(result);
+            expect(await render('Test App 1', {username: 'anonymous', roles: []})).not.toBe(result);
+        });
+
+        it('does not cache results with policy never', async () => {
+            await render('Uncached App', user1);
+
+            expect(cache.size).toBe(0);
+        });
     });
 
     it('renders the inline CSS styles', async () => {

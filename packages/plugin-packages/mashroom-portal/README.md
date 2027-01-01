@@ -362,7 +362,9 @@ A full config with all optional properties would look like this:
      Use this to prevent that an App can just be loaded via JS API (dynamically) by any user, even an anonymous one.
     * _rolePermissions_: Optional mapping between App specific permissions and roles. This corresponds to the permission object passed with the user information to the App.
     * _caching_: Optional caching configuration
-        * _ssrHtml_: Optional SSR caching configuration (Default: same-config-and-user)
+        * _ssrHtml_: Optional SSR caching configuration (Default: same-config-and-user).
+          Possible values: never, same-config, same-config-and-user. Use *same-config* only if the HTML (and *injectHeadScript*) doesn't contain any user specific data,
+          because it is shared between all users. If the App embeds other Apps the result is always cached per user.
     * _editor_: Optional custom editor configuration that should be used for the *appConfig* by the Admin Toolbar
         * _editorPortalApp_: The name of the Portal App that should be used to edit the *appConfig* of this App.
           The App will receive an extra *appConfig* property *editorTarget* of type *MashroomPortalConfigEditorTarget*.

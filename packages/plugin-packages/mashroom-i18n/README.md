@@ -6,6 +6,7 @@ Plugin for [Mashroom Server](https://www.mashroom-server.com), a **Microfrontend
 This plugin adds a service for internationalization. It determines the language from the HTTP headers and supports translation of messages.
 
 Currently, it determines the user's language either from the *accept-language* header or from a cookie named *mashroom_preferred_lang*.
+The cookie is ignored if the language is not in the list of *availableLanguages*.
 
 ## Usage
 

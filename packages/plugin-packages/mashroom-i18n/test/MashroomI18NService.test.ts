@@ -45,6 +45,30 @@ describe('MashroomI18NService', () => {
         expect(req.session.lang).toBe('fr');
     });
 
+    it.each([
+        'ru',
+        '\';alert(1)//',
+        '</script><script>alert(1)</script>',
+        '/../../secret',
+    ])('ignores the preferred language cookie if the language is not available: %s', (cookieValue) => {
+        const i18nService = new MashroomI18NService(['fr', 'en', 'de'], 'de', '', '', loggingUtils.dummyLoggerFactory);
+
+        const req: any = {
+            headers: {
+                cookie: `foo=bar; mashroom_preferred_lang=${cookieValue}`,
+                'accept-language': 'en',
+            },
+            session: {
+            },
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+            }
+        };
+
+        expect(i18nService.getLanguage(req)).toBe('en');
+        expect(req.session.lang).toBe('en');
+    });
+
     it('sets the locale in the session object', () => {
         const i18nService = new MashroomI18NService(['fr', 'en', 'de'], 'de', '', '', loggingUtils.dummyLoggerFactory);
 

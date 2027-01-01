@@ -2,6 +2,13 @@
 import path from 'path';
 import {loggingUtils} from '@mashroom/mashroom-utils';
 import {setPortalPluginConfig} from '../../../src/backend/context/global-portal-context';
+import {
+    WINDOW_VAR_PORTAL_CUSTOM_CLIENT_SERVICES,
+    WINDOW_VAR_PORTAL_LANGUAGE,
+    WINDOW_VAR_PORTAL_PRELOADED_APP_SETUP,
+    WINDOW_VAR_REMOTE_MESSAGING_CONNECT_PATH,
+    WINDOW_VAR_REMOTE_MESSAGING_PRIVATE_USER_TOPIC,
+} from '../../../src/backend/constants';
 import PortalPageRenderController from '../../../src/backend/controllers/PortalPageRenderController';
 import type {MashroomPortalTheme, MashroomPortalLayout, MashroomPortalPageRenderModel, MashroomPortalPageContent} from '../../../type-definitions';
 
@@ -372,6 +379,55 @@ describe('PortalPageRenderController', () => {
         controller.renderPortalPage(req, res);
     });
 
+    it('does not allow to inject scripts via user data, App config, custom services or language', async () => {
+        const evil = '</script><script>alert(1)</script>\'"\\';
+        const {portal, security, i18n} = pluginContext.services;
+        const req: any = {
+            path: '/bar',
+            params: {
+                sitePath: 'web',
+            },
+            headers: {},
+            pluginContext: {
+                ...pluginContext,
+                services: {
+                    ...pluginContext.services,
+                    portal: {service: {...portal.service, getPortalAppInstance: () => ({...portalAppInstance1, appConfig: {evil}})}},
+                    security: {service: {...security.service, getUser: () => ({username: evil, displayName: evil, roles: []})}},
+                    i18n: {service: {...i18n.service, getLanguage: () => evil}},
+                    messaging: {service: {getWebSocketConnectPath: () => '/websocket', getUserPrivateTopic: () => `user/${evil}`}},
+                    websocket: {},
+                },
+            },
+        };
+
+        let html = '';
+        const res: any = {
+            type: () => { /* nothing to do */ },
+            send: (body: string) => html = body,
+        };
+
+        const controller = new PortalPageRenderController({} as any, {
+            ...pluginRegistry1,
+            portalAppEnhancements: [{name: 'Test', portalCustomClientServices: {evil}, plugin: {}}],
+        });
+        await controller.renderPortalPage(req, res);
+
+        expect(html).not.toContain('<script>alert(1)');
+
+        // Execute the generated scripts and check if the values are unchanged
+        const window: any = {};
+        const scripts = [...html.matchAll(/<script>([^]*?)<\/script>/g)].map((match) => match[1]);
+        for (const script of scripts) {
+            new Function('window', 'MashroomPortalServices', script)(window, {portalAppService: {loadApp: () => { /* nothing to do */ }}});
+        }
+        expect(window[WINDOW_VAR_PORTAL_LANGUAGE]).toBe(evil);
+        expect(window[WINDOW_VAR_REMOTE_MESSAGING_PRIVATE_USER_TOPIC]).toBe(`user/${evil}`);
+        expect(window[WINDOW_VAR_REMOTE_MESSAGING_CONNECT_PATH]).toBe('/websocket');
+        expect(window[WINDOW_VAR_PORTAL_CUSTOM_CLIENT_SERVICES]).toEqual({evil});
+        expect(window[WINDOW_VAR_PORTAL_PRELOADED_APP_SETUP].ABCDEF).toMatchObject({appConfig: {evil}, user: {username: evil, displayName: evil}});
+    });
+
     it('renders a page based on a given theme and layout', (done) => {
         let engineName: string | undefined;
         const webappProps = new Map();
@@ -449,7 +505,7 @@ describe('PortalPageRenderController', () => {
                     expect(portalModel.portalResourcesHeader).toContain('window[\'MashroomPortalApiPath\'] = \'/portal/web/___/api\'');
                     expect(portalModel.portalResourcesHeader).toContain('window[\'MashroomPortalSiteUrl\'] = \'/portal/web\'');
                     expect(portalModel.portalResourcesHeader).toContain('window[\'MashroomPortalPageId\'] = \'test-page\'');
-                    expect(portalModel.portalResourcesHeader).toContain('window[\'MashroomPortalLanguage\'] = \'en\'');
+                    expect(portalModel.portalResourcesHeader).toContain('window[\'MashroomPortalLanguage\'] = "en"');
                     expect(portalModel.portalResourcesHeader).toContain('window[\'MashroomPortalAppWrapperTemplate\'] = \'<div class="wrapper">???</div>\'');
                     expect(portalModel.portalResourcesHeader).toContain('<script src="/portal/web/___/portal-client.js');
                     expect(portalModel.portalResourcesHeader).toContain('<script data-mashroom-ssr-head-script="1">alert("foo")</script>');

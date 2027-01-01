@@ -31,19 +31,28 @@ type RenderEmbeddedPortalAppsFn = (hostHtml: string, portalPageApps: MashroomPor
 
 const CACHE_REGION = 'mashroom-portal-ssr';
 
-const getCacheKey = async (pluginName: string, portalAppSetup: MashroomPortalAppSetup, cachingConfig: MashroomPortalAppCaching | null | undefined, req: Request): Promise<string | null> => {
-    const cachePolicy = cachingConfig?.ssrHtml || 'same-config-and-user';
-    const mashroomSecurityUser = getUser(req);
-    const {appId, lang, appConfig} = portalAppSetup;
+type CacheKeys = {
+    /* Used for results that can be shared between users */
+    readonly shared: string | null;
+    /* Used for results that are only valid for the current user */
+    readonly user: string;
+}
 
-    let data = null;
-    if (cachePolicy === 'same-config') {
-        data = `${pluginName}__${appId}__${lang}__${JSON.stringify(appConfig)}`;
-    } else if (cachePolicy === 'same-config-and-user') {
-        data = `${pluginName}__${appId}__${lang}__${JSON.stringify(appConfig)}__${mashroomSecurityUser?.username ?? 'anonymous'}`;
+const getCacheKeys = (pluginName: string, portalAppSetup: MashroomPortalAppSetup, cachingConfig: MashroomPortalAppCaching | null | undefined, req: Request): CacheKeys | null => {
+    const cachePolicy = cachingConfig?.ssrHtml || 'same-config-and-user';
+    if (cachePolicy !== 'same-config' && cachePolicy !== 'same-config-and-user') {
+        return null;
     }
 
-    return data ? createHash('sha256').update(data).digest('hex') : null;
+    const user = getUser(req);
+    const {appId, lang, appConfig} = portalAppSetup;
+    const toKey = (...data: Array<unknown>) => createHash('sha256').update(JSON.stringify(data)).digest('hex');
+
+    return {
+        shared: cachePolicy === 'same-config' ? toKey(pluginName, appId, lang, appConfig) : null,
+        // The roles are part of the key because the permissions depend on them
+        user: toKey(pluginName, appId, lang, appConfig, user ? [user.username, [...user.roles ?? []].sort()] : null),
+    };
 };
 
 const recursivelyRenderEmbeddedApps = async (rootAppHtml: string, embeddedApps: MashroomPortalAppSSRResultEmbeddedApps, renderEmbeddedPortalAppsFn: RenderEmbeddedPortalAppsFn, req: Request, logger: MashroomLogger): Promise<SSRRenderResult> => {
@@ -97,10 +106,10 @@ const renderServerSideWithCache = async (pluginName: string, portalApp: Mashroom
     const cacheService: MashroomMemoryCacheService = req.pluginContext.services.memorycache?.service;
     const {ssrBootstrap: ssrBootstrapPath, ssrInitialHtmlUrl, cachingConfig} = portalApp;
 
-    const cacheKey = !devMode && cacheEnable && cacheService ? await getCacheKey(pluginName, portalAppSetup, cachingConfig, req) : null;
+    const cacheKeys = !devMode && cacheEnable && cacheService ? getCacheKeys(pluginName, portalAppSetup, cachingConfig, req) : null;
 
-    if (cacheKey) {
-       const cachedHtml = await cacheService.get(CACHE_REGION, cacheKey);
+    if (cacheKeys) {
+       const cachedHtml = (cacheKeys.shared && await cacheService.get(CACHE_REGION, cacheKeys.shared)) || await cacheService.get(CACHE_REGION, cacheKeys.user);
        if (cachedHtml) {
            logger.debug('SSR cache hit for Portal App', pluginName);
            return cachedHtml as SSRRenderResult;
@@ -199,7 +208,9 @@ const renderServerSideWithCache = async (pluginName: string, portalApp: Mashroom
         embeddedPortalPageApps,
     };
 
-    if (html && cacheKey) {
+    if (html && cacheKeys) {
+        // Never share results with embedded Apps between users, because they contain the user data and depend on the permissions
+        const cacheKey = cacheKeys.shared && embeddedApps.length === 0 ? cacheKeys.shared : cacheKeys.user;
         // We deliberately don't wait
         cacheService.set(CACHE_REGION, cacheKey, ssrRenderResult, cacheTTLSec);
     }

@@ -14,6 +14,10 @@
  * Portal: Security: Fixed App resource URLs that allowed it to access APIs on the server of a Remote App and to bypass *restrictToRoles* of the proxies.
    Proxy targets that don't contain any resources of the App are no longer accessible via resource URL, even if the path has a file extension
  * Portal: Security: The HTTP and WebSocket proxy now reject paths with dot segments, which allowed it to leave the path of the *targetUri*
+ * Portal: Security: Fixed a possible script injection (XSS) via user data, App config and data from enhancement plugins
+ * Portal: Security: Server-side rendered Apps with caching policy *same-config* that embed other Apps are now cached per user,
+   previously the user data and permissions of the embedded Apps were shared between users. Also, role changes are now considered immediately
+ * I18N: Security: The cookie *mashroom_preferred_lang* is now ignored if the language is not in the list of *availableLanguages*
  * Security: A new session is now created during login to prevent session fixation attacks
  * Basic Wrapper Security Provider: Fixed passwords with colons and non-ASCII characters
  * LDAP Security Provider: The username is now always spelled like in the directory, regardless of the case the user entered.

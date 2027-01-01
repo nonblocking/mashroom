@@ -31,6 +31,7 @@ import SitePagesTraverser from '../utils/SitePagesTraverser';
 import {allEnhancementsExistOnOriginalPage, getPageEnhancementResources} from '../utils/page-enhancement-utils';
 import {getFrontendApiBasePath, getFrontendResourcesBasePath, getFrontendSiteBasePath, getSitePath} from '../utils/path-utils';
 import {findPageRefByPageId, findSiteByPath, getPage, getPageData} from '../utils/model-utils';
+import {toInlineScriptJson} from '../utils/script-utils';
 import {forceAuthentication, getUser, isAdmin, isAppPermitted, isPagePermitted, isSignedIn, isSitePermitted} from '../utils/security-utils';
 import {renderAppErrorToClientTemplate, renderAppWrapperToClientTemplate, renderContent, renderPage,} from '../utils/render-utils';
 import {renderInlineStyleForServerSideRenderedApps} from '../utils/ssr-utils';
@@ -468,18 +469,18 @@ export default class PortalPageRenderController {
                 window['${WINDOW_VAR_PORTAL_SITE_URL}'] = '${getFrontendSiteBasePath(req)}';
                 window['${WINDOW_VAR_PORTAL_SITE_ID}'] = '${siteId}';
                 window['${WINDOW_VAR_PORTAL_PAGE_ID}'] = '${pageId}';
-                window['${WINDOW_VAR_PORTAL_LANGUAGE}'] = '${lang}';
+                window['${WINDOW_VAR_PORTAL_LANGUAGE}'] = ${toInlineScriptJson(lang)};
                 window['${WINDOW_VAR_PORTAL_APP_WRAPPER_TEMPLATE}'] = '${this._removeBreaks(this._escapeQuotes(appWrapperTemplateHtml))}';
                 window['${WINDOW_VAR_PORTAL_APP_ERROR_TEMPLATE}'] = '${this._removeBreaks(this._escapeQuotes(appErrorTemplateHtml))}';
                 window['${WINDOW_VAR_PORTAL_APP_LOADING_FAILED_MSG}'] = '${appLoadingFailedMsg}';
                 window['${WINDOW_VAR_PORTAL_CHECK_AUTHENTICATION_EXPIRATION}'] = ${String(checkAuthenticationExpiration)};
                 window['${WINDOW_VAR_PORTAL_WARN_BEFORE_AUTHENTICATION_EXPIRATION_SEC}'] = ${String(authenticationExpiration.warnBeforeExpirationSec)};
                 window['${WINDOW_VAR_PORTAL_AUTO_EXTEND_AUTHENTICATION}'] = ${String(authenticationExpiration.autoExtend)};
-                window['${WINDOW_VAR_PORTAL_ON_AUTHENTICATION_EXPIRATION}'] = ${JSON.stringify(authenticationExpiration.onExpiration)};
+                window['${WINDOW_VAR_PORTAL_ON_AUTHENTICATION_EXPIRATION}'] = ${toInlineScriptJson(authenticationExpiration.onExpiration)};
                 window['${WINDOW_VAR_PORTAL_AUTHENTICATION_EXPIRED_MESSAGE}'] = '${this._escapeQuotes(authenticationExpiredMessage)}';
                 window['${WINDOW_VAR_PORTAL_INLINED_STYLE_APPS}'] = [${includedAppStyles.map((a) => `'${a}'`).join(',')}];
-                ${messagingConnectPath ? `window['${WINDOW_VAR_REMOTE_MESSAGING_CONNECT_PATH}'] = '${messagingConnectPath}';` : ''}
-                ${privateUserTopic ? `window['${WINDOW_VAR_REMOTE_MESSAGING_PRIVATE_USER_TOPIC}'] = '${privateUserTopic}';` : ''}
+                ${messagingConnectPath ? `window['${WINDOW_VAR_REMOTE_MESSAGING_CONNECT_PATH}'] = ${toInlineScriptJson(messagingConnectPath)};` : ''}
+                ${privateUserTopic ? `window['${WINDOW_VAR_REMOTE_MESSAGING_PRIVATE_USER_TOPIC}'] = ${toInlineScriptJson(privateUserTopic)};` : ''}
                 ${devMode ? `window['${WINDOW_VAR_PORTAL_DEV_MODE}'] = true;` : ''}
             </script>
             ${await this._getPageEnhancementHeaderResources(sitePath, pageFriendlyUrl, lang, userAgent, req)}
@@ -539,7 +540,7 @@ export default class PortalPageRenderController {
             .join('\n');
 
         return `
-            window['${WINDOW_VAR_PORTAL_PRELOADED_APP_SETUP}'] = ${JSON.stringify(preloadedPortalAppSetup)};
+            window['${WINDOW_VAR_PORTAL_PRELOADED_APP_SETUP}'] = ${toInlineScriptJson(preloadedPortalAppSetup)};
             ${loadStatementsStr}
         `;
     }
@@ -651,7 +652,7 @@ export default class PortalPageRenderController {
         if (Object.keys(customServices).length > 0) {
             enhancement += `
                 <script>
-                    window['${WINDOW_VAR_PORTAL_CUSTOM_CLIENT_SERVICES}'] = ${JSON.stringify(customServices)};
+                    window['${WINDOW_VAR_PORTAL_CUSTOM_CLIENT_SERVICES}'] = ${toInlineScriptJson(customServices)};
                 </script>
             `;
         }

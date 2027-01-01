@@ -45,7 +45,8 @@ export default class MashroomI18NService implements MashroomI18NServiceType {
                 ?.find((c) => c.indexOf(`${COOKIE_NAME_PREFERRED_LANGUAGE}=`) !== -1)
                 ?.split('=')
                 ?.pop();
-            if (preferredLang) {
+            // Never trust the cookie, it could contain anything
+            if (preferredLang && this._availableLanguages.includes(preferredLang)) {
                 language = preferredLang;
             }
         }
