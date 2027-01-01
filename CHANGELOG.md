@@ -10,6 +10,10 @@
    Requests with malformed encoding or dot segments in the path are now rejected if an ACL exists.
    Only the documented wildcards * and ** are supported in ACL paths, all other characters are now treated literally (no regular expressions)
  * Security: Fixed open redirects after login and logout (e.g. */login?redirectUrl=/\\example.com*)
+ * Portal: Security: Fixed App resource URLs that allowed it to read arbitrary files on the server with encoded dot segments (e.g. *..%2f*)
+ * Portal: Security: Fixed App resource URLs that allowed it to access APIs on the server of a Remote App and to bypass *restrictToRoles* of the proxies.
+   Proxy targets that don't contain any resources of the App are no longer accessible via resource URL, even if the path has a file extension
+ * Portal: Security: The HTTP and WebSocket proxy now reject paths with dot segments, which allowed it to leave the path of the *targetUri*
  * Security: A new session is now created during login to prevent session fixation attacks
  * Basic Wrapper Security Provider: Fixed passwords with colons and non-ASCII characters
  * LDAP Security Provider: The username is now always spelled like in the directory, regardless of the case the user entered.
