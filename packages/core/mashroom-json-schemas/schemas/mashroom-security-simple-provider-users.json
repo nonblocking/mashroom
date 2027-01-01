@@ -26,7 +26,7 @@
                     },
                     "passwordHash": {
                         "type": "string",
-                        "description": "The SHA256 hash of the password"
+                        "description": "The scrypt hash of the password in the form scrypt:<N>:<r>:<p>:<salt base64>:<hash base64>, or the SHA256 hash (deprecated)"
                     },
                     "roles": {
                         "type": "array",

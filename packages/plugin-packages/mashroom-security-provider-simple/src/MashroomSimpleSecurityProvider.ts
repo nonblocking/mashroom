@@ -2,8 +2,8 @@
 import fs from 'fs';
 import path from 'path';
 import querystring from 'querystring';
-import {createHash} from 'crypto';
 import {configFileUtils} from '@mashroom/mashroom-utils';
+import verifyPassword, {isScryptHash} from './verify-password';
 
 import type {
     MashroomSecurityAuthenticationResult,
@@ -77,11 +77,12 @@ export default class MashroomSimpleSecurityProvider implements MashroomSecurityP
     async login(request: Request, username: string, password: string): Promise<MashroomSecurityLoginResult> {
         const logger: MashroomLogger = request.pluginContext.loggerFactory('mashroom.security.provider.simple');
 
-        const passwordHash = createHash('sha256').update(password).digest('hex');
-
         const userStore = await this._getUserStore(request, logger);
         const user = userStore.find((u: UserStoreEntry) => u.username === username);
-        const passwordCorrect = user && user.passwordHash === passwordHash;
+        // If the user doesn't exist check some other (slow) hash, otherwise the response time would reveal which users exist
+        const passwordHash = user ? user.passwordHash : userStore.find((u) => isScryptHash(u.passwordHash))?.passwordHash;
+        const passwordMatches = !!passwordHash && await verifyPassword(password, passwordHash);
+        const passwordCorrect = !!user && passwordMatches;
 
         if (user && passwordCorrect) {
             const { displayName, email, pictureUrl, extraData, roles, secrets } = user;
@@ -142,6 +143,9 @@ export default class MashroomSimpleSecurityProvider implements MashroomSecurityP
         if (fs.existsSync(this._userStorePath)) {
             const userData = await configFileUtils.loadConfigFile(this._userStorePath);
             userStore = Array.isArray(userData) ? userData : (userData.users || []);
+            if (userStore.some((u) => u.passwordHash && !isScryptHash(u.passwordHash))) {
+                logger.warn(`${this._userStorePath} contains unsalted SHA256 password hashes, which are easy to crack. Please use scrypt instead.`);
+            }
             await this._createRoleDefinitions(userStore, request, logger);
         } else {
             logger.warn(`No user definition found: ${this._userStorePath}.`);

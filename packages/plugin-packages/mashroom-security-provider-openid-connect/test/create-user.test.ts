@@ -176,4 +176,38 @@ describe('create-user', () => {
             secrets: null,
         });
     });
+
+    it('creates a user from the user info if there are no claims (OAuth2)', () => {
+        const userInfo: UserInfoResponse = {
+            sub: '1234',
+            preferred_username: 'john',
+            name: 'John Do',
+            email: 'john@test.com',
+            phone: '1234',
+            roles: ['Role1'],
+        };
+
+        expect(createUser(undefined, userInfo, 'roles', ['Role1'], {phone: 'phone'}, console as any)).toEqual({
+            username: 'john',
+            displayName: 'John Do',
+            email: 'john@test.com',
+            pictureUrl: undefined,
+            extraData: {
+                phone: '1234',
+            },
+            roles: ['Role1', 'Administrator'],
+            secrets: null,
+        });
+    });
+
+    it('creates a unique user if there are no claims and no user info', () => {
+        const user1 = createUser(undefined, null, 'roles', [], null, console as any);
+        const user2 = createUser(undefined, null, 'roles', [], null, console as any);
+
+        expect(user1.username).toMatch(/^unknown-.+/);
+        expect(user2.username).toMatch(/^unknown-.+/);
+        expect(user1.username).not.toBe(user2.username);
+        expect(user1.roles).toEqual([]);
+    });
+
 });

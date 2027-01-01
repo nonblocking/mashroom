@@ -1,22 +1,27 @@
 
-import { buildAuthorizationUrl, randomPKCECodeVerifier, calculatePKCECodeChallenge, randomState, refreshTokenGrant, buildEndSessionUrl} from 'openid-client';
+import { buildAuthorizationUrl, randomPKCECodeVerifier, calculatePKCECodeChallenge, randomState, randomNonce, refreshTokenGrant, buildEndSessionUrl} from 'openid-client';
 import toTokenSet from '../to-token-set';
 import saveSession from '../save-session';
 import {OICD_AUTH_DATA_SESSION_KEY, OICD_REQUEST_DATA_SESSION_KEY_PREFIX, OICD_USER_SESSION_KEY} from '../constants';
 import determineConfiguration from '../determine-configuration';
+import determineRoles from '../determine-roles';
+import getUserInfo from '../get-user-info';
 
+import type {Configuration, IDToken} from 'openid-client';
 import type {Request, Response} from 'express';
+import type {MashroomLogger} from '@mashroom/mashroom/type-definitions';
 import type {
     MashroomSecurityAuthenticationResult,
     MashroomSecurityLoginResult,
     MashroomSecurityProvider,
     MashroomSecurityUser,
 } from '@mashroom/mashroom-security/type-definitions';
-import type {ClientConfiguration, OpenIDConnectAuthData, OpenIDConnectAuthRequestData} from '../../type-definitions';
+import type {CallbackConfiguration, ClientConfiguration, OpenIDConnectAuthData, OpenIDConnectAuthRequestData} from '../../type-definitions';
 
 export default class MashroomOpenIDConnectSecurityProvider implements MashroomSecurityProvider {
 
-    constructor(private _clientConfiguration: ClientConfiguration, private _scope: string, private _extraAuthParams: any = {}) {
+    constructor(private _clientConfiguration: ClientConfiguration, private _scope: string, private _extraAuthParams: any = {},
+                private _callbackConfiguration?: CallbackConfiguration) {
     }
 
     async canAuthenticateWithoutUserInteraction(): Promise<boolean> {
@@ -51,6 +56,12 @@ export default class MashroomOpenIDConnectSecurityProvider implements MashroomSe
             ...this._extraAuthParams,
             ...authenticationHints,
         };
+
+        // Only possible if we get an ID Token
+        if (this._clientConfiguration.mode !== 'OAuth2' && authorizationParameters.scope.split(' ').includes('openid')) {
+            authReqData.nonce = randomNonce();
+            authorizationParameters.nonce = authReqData.nonce;
+        }
 
         let code_challenge = undefined;
         let code_challenge_method = undefined;
@@ -112,13 +123,26 @@ export default class MashroomOpenIDConnectSecurityProvider implements MashroomSe
             }
 
             const refreshResponse = await refreshTokenGrant(openIdClientConfig, refreshToken);
+            const claims = refreshResponse.claims();
+            const currentIdToken = authData.tokenSet.id_token;
+            const currentSubject = this._getSubject(currentIdToken);
+            if (claims && currentSubject && claims.sub !== currentSubject) {
+                throw new Error('The refreshed ID Token belongs to a different subject');
+            }
+
             authData.lastTokenCheck = Date.now();
-            authData.tokenSet = toTokenSet(refreshResponse, logger);
+            authData.tokenSet = {
+                ...toTokenSet(refreshResponse, logger),
+                // The ID Token is optional in refresh responses
+                id_token: refreshResponse.id_token ?? currentIdToken,
+            };
             if (!authData.tokenSet.refresh_token) {
                 // Keep refresh token
                 authData.tokenSet.refresh_token = refreshToken;
             }
             request.session[OICD_AUTH_DATA_SESSION_KEY] = authData;
+
+            await this._refreshRoles(request, openIdClientConfig, refreshResponse.access_token, claims, claims?.sub ?? currentSubject, logger);
 
             // Make sure the session so subsequent request don't trigger a new refresh
             await saveSession(request, logger);
@@ -145,14 +169,20 @@ export default class MashroomOpenIDConnectSecurityProvider implements MashroomSe
         const {loggerFactory, serverInfo: { devMode }} = request.pluginContext;
         const logger = loggerFactory('mashroom.security.provider.openid.connect');
 
-        const openIdClientConfig = await determineConfiguration(this._clientConfiguration, devMode, logger);
         const authData: OpenIDConnectAuthData | undefined = request.session[OICD_AUTH_DATA_SESSION_KEY];
-        if (!openIdClientConfig || !authData?.tokenSet) {
-            return;
-        }
 
+        // Always sign out locally, even if the identity provider is not available
         delete request.session[OICD_USER_SESSION_KEY];
         delete request.session[OICD_AUTH_DATA_SESSION_KEY];
+
+        if (!authData?.tokenSet) {
+            return;
+        }
+        const openIdClientConfig = await determineConfiguration(this._clientConfiguration, devMode, logger);
+        if (!openIdClientConfig) {
+            logger.warn('Identity provider session could not be revoked because the configuration is not available');
+            return;
+        }
 
         const abortController = new AbortController();
         const abortTimeout = setTimeout(() => abortController.abort(), this._clientConfiguration.httpRequestTimeoutMs);
@@ -200,6 +230,52 @@ export default class MashroomOpenIDConnectSecurityProvider implements MashroomSe
                 idToken: authData.tokenSet.id_token,
             },
         };
+    }
+
+    /*
+     * Update the roles of the current user, because they could have been changed in the identity provider.
+     * The current roles are kept if the new ones cannot be determined reliably.
+     */
+    private async _refreshRoles(request: Request, openIdClientConfig: Configuration, accessToken: string, claims: IDToken | undefined,
+                                subject: string | undefined, logger: MashroomLogger): Promise<void> {
+        const user: MashroomSecurityUser | undefined = request.session[OICD_USER_SESSION_KEY];
+        if (!user || !this._callbackConfiguration?.rolesClaimName) {
+            return;
+        }
+        const {rolesClaimName, adminRoles} = this._callbackConfiguration;
+
+        let userInfo;
+        let userInfoFailed = false;
+        try {
+            userInfo = await getUserInfo(openIdClientConfig, accessToken, subject);
+        } catch (e) {
+            logger.warn('Fetching user info failed', e);
+            userInfoFailed = true;
+        }
+
+        let roles = determineRoles(claims, userInfo, rolesClaimName, adminRoles);
+        if (!roles && claims && !userInfoFailed) {
+            // Same sources as during login, so the user has no roles anymore
+            roles = [];
+        }
+        if (roles) {
+            request.session[OICD_USER_SESSION_KEY] = {
+                ...user,
+                roles,
+            };
+        } else {
+            logger.debug(`Roles of user ${user.username} could not be refreshed, keeping the current ones`);
+        }
+    }
+
+    private _getSubject(idToken: string | undefined): string | undefined {
+        try {
+            // No need to verify the token again, it comes from the session
+            return idToken && JSON.parse(Buffer.from(idToken.split('.')[1], 'base64url').toString('utf-8')).sub;
+        } catch {
+            // Encrypted
+            return undefined;
+        }
     }
 
     /*

@@ -13,7 +13,7 @@ export interface MashroomSecuritySimpleProviderUsers {
     email?: string;
     pictureUrl?: string;
     /**
-     * The SHA256 hash of the password
+     * The scrypt hash of the password in the form scrypt:<N>:<r>:<p>:<salt base64>:<hash base64>, or the SHA256 hash (deprecated)
      */
     passwordHash: string;
     roles?: string[];

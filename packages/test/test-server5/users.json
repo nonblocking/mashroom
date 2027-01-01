@@ -5,7 +5,7 @@
             "username": "admin",
             "displayName": "Administrator",
             "email": "juergen.kofler@nonblocking.at",
-            "passwordHash": "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918",
+            "passwordHash": "scrypt:16384:8:5:fILZ2qhyzAkIOhFG+t4yfg==:Icmkn7E31i2o11EcXp1KeeBH2r491x68I5Jzj30Xlj8=",
             "roles": [
                 "Administrator"
             ]
@@ -13,7 +13,7 @@
         {
             "username": "john",
             "displayName": "John Do",
-            "passwordHash": "96d9632f363564cc3032521409cf22a852f2032eec099ed5967c0d000cec607a",
+            "passwordHash": "scrypt:16384:8:5:asDfXCapm7hiI79xQ8P+JA==:e8y/f4zZ7v7uYOFFbGWDLanCuBnqF9k9oX8KLI2l7xg=",
             "roles": [
                 "Role2", "Role5"
             ],

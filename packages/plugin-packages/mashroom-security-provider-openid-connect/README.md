@@ -45,7 +45,7 @@ And configure this plugin like this in the server config file:
             "clientId": "mashroom",
             "clientSecret": "your-client-secret",
             "redirectUrl": "http://localhost:5050/openid-connect-cb",
-            "usePKCE": false,
+            "usePKCE": true,
             "extraAuthParams": {},
             "extraDataMapping": {
                 "phone": "phone",
@@ -73,7 +73,7 @@ And configure this plugin like this in the server config file:
  * _clientSecret_: The client secret
  * _redirectUrl_: The full URL of the callback (as seen from the user). This is usually https://&lt;mashroom-server-host&gt;/openid-connect-cb.
    The path corresponds with the _path_ property in the *Mashroom OpenID Connect Security Provider Callback* config.
- * _usePKCE_: Use the [Proof Key for Code Exchange](https://oauth.net/2/pkce) extension for the _code_ flow (Default: false)
+ * _usePKCE_: Use the [Proof Key for Code Exchange](https://oauth.net/2/pkce) extension for the _code_ flow (Default: true)
  * _extraAuthParams_: Extra authentication parameters that should be used
  * _extraDataMapping_: Optionally map extra claims to _user.extraData_. The key in the map is the extraData property, the value the claim name (Default: null)
  * _rolesClaimName_: Defines the name of the claim (the property of the claims or userinfo object) that contains the user roles array (Default: roles)
@@ -94,6 +94,7 @@ the Bearer for backend calls.
 
 The implementation automatically extends the authentication via refresh token every few seconds (as long as the user is active).
 So, if the authentication session gets revoked in the identity provider, the user is signed out almost immediately.
+The user roles are updated as well, if the ID Token or the user info contains them.
 
 The expiration time of the access token defines after which time the user is automatically signed out due to inactivity.
 And the expiration time of the refresh token defines how long the user can work without signing in again.
@@ -261,4 +262,4 @@ Example configuration:
 ```
 
 Since GitHub uses pure OAuth2 the users don't have permission roles and there is no way to make some users _Administrator_.
-Also, it seems there is no way to get the username and email address as claims.
+Also, it seems there is no way to get the username and email address as claims, so a unique username is generated for every login.

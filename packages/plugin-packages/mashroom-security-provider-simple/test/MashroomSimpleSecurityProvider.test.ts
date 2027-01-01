@@ -186,4 +186,34 @@ describe('MashroomSimpleSecurityProvider', () => {
             expect(authExpiration).toBe(expiresTime);
         }
     });
+
+    it('supports scrypt password hashes', async () => {
+        const req: any = {
+            session: {
+                save: (cb: () => void) => cb(),
+                cookie: {
+                },
+            },
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+                services: {
+                    security: {
+                        service: {
+                            addRoleDefinition: () => { /* nothing to do */ },
+                            getExistingRoles: () => Promise.resolve([]),
+                        }
+                    }
+                }
+            }
+        };
+        const provider = new MashroomSimpleSecurityProvider(path.resolve(__dirname, './test-users-scrypt.json'), '/login', '', 1800, loggingUtils.dummyLoggerFactory);
+
+        expect(await provider.login(req, 'john', 'foo')).toEqual({success: false, failureReason: 'Invalid credentials'});
+        // Must not succeed with the password of a different user
+        expect(await provider.login(req, 'jane', 'my-password')).toEqual({success: false, failureReason: 'User not found'});
+        expect(provider.getUser(req)).toBeFalsy();
+        expect(await provider.login(req, 'john', 'my-password')).toEqual({success: true});
+        expect(provider.getUser(req)?.username).toBe('john');
+    });
+
 });

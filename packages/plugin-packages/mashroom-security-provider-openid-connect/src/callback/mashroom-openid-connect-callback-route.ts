@@ -1,8 +1,8 @@
-import {authorizationCodeGrant, fetchUserInfo} from 'openid-client';
-import {skipSubjectCheck} from 'oauth4webapi';
+import {authorizationCodeGrant} from 'openid-client';
 import {requestUtils} from '@mashroom/mashroom-utils';
 import determineConfiguration from '../determine-configuration';
 import createUser from '../create-user';
+import getUserInfo from '../get-user-info';
 import toTokenSet from '../to-token-set';
 import saveSession from '../save-session';
 import regenerateSession from '../regenerate-session';
@@ -68,12 +68,13 @@ export default (defaultBackUrl: string) => {
         // Delete the auth request data to prevent replays
         delete request.session[requestDataKey];
 
-        const {state, codeVerifier, backUrl} = authReqData;
+        const {state, nonce, codeVerifier, backUrl} = authReqData;
 
         const currentURL = new URL(_clientConfiguration.redirectUrl + request.url.substring(1));
         const checks: AuthorizationCodeGrantChecks = {
             pkceCodeVerifier: codeVerifier,
             expectedState: state,
+            expectedNonce: nonce,
         };
 
         try {
@@ -82,9 +83,9 @@ export default (defaultBackUrl: string) => {
             let tokenResponse = await authorizationCodeGrant(openIdClientConfig, currentURL, checks);
             claims = tokenResponse.claims();
             try {
-                userInfo = await fetchUserInfo(openIdClientConfig, tokenResponse.access_token, skipSubjectCheck);
+                userInfo = await getUserInfo(openIdClientConfig, tokenResponse.access_token, claims?.sub);
             } catch (e) {
-                // Issuer has no userinfo_endpoint
+                logger.warn('Ignoring user info because it could not be fetched or is invalid', e);
             }
 
             const tokenSet = toTokenSet(tokenResponse, logger);

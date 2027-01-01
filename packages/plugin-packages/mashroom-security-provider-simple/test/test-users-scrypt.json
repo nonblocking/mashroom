@@ -1,0 +1,9 @@
+{
+    "users": [
+        {
+            "username": "john",
+            "passwordHash": "scrypt:16384:8:5:8UPkLPWzcVuX+wHC6v9jAg==:HmwFjaD0YkyLFeDQUnK4cwIJsRycL5tQQnDeO+dpp0I=",
+            "roles": ["Editor"]
+        }
+    ]
+}

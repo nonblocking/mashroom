@@ -11,6 +11,13 @@
    Only the documented wildcards * and ** are supported in ACL paths, all other characters are now treated literally (no regular expressions)
  * Security: Fixed open redirects after login and logout (e.g. */login?redirectUrl=/\\example.com*)
  * Security: A new session is now created during login to prevent session fixation attacks
+ * Simple Security Provider: Added support for salted scrypt password hashes. SHA256 hashes still work but are deprecated
+ * OpenID Connect Security Provider: PKCE is now enabled by default (*usePKCE*), and a *nonce* is used in OIDC mode
+ * OpenID Connect Security Provider: The user roles are now updated when the token is refreshed
+ * OpenID Connect Security Provider: The user info is now ignored if it doesn't belong to the subject of the ID Token
+ * OpenID Connect Security Provider: Fixed the user data in OAuth2 mode: The user info was ignored and all users shared the same empty username.
+   If no username is available (e.g. GitHub) a unique one is now generated for every login
+ * OpenID Connect Security Provider: Fixed the logout if the identity provider is not available, the user stayed signed in
  * Core: Plugins that are not loaded because another package contains a plugin with the same name are now logged and shown in the Admin UI,
    and they are loaded as soon as the other plugin is removed
  * Core: Fixed the handling of *plugin-package-definition-builder* plugins that return multiple packages for a single URL or packages with a different URL:

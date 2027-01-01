@@ -1,7 +1,7 @@
 
 import {setCallbackConfiguration, setClientConfiguration} from '../callback/mashroom-openid-connect-callback-route';
 import MashroomOpenIDConnectSecurityProvider from './MashroomOpenIDConnectSecurityProvider';
-import type {ClientConfiguration} from '../../type-definitions';
+import type {CallbackConfiguration, ClientConfiguration} from '../../type-definitions';
 import type {MashroomSecurityProviderPluginBootstrapFunction} from '@mashroom/mashroom-security/type-definitions';
 
 const bootstrap: MashroomSecurityProviderPluginBootstrapFunction = async (pluginName, pluginConfig) => {
@@ -32,15 +32,17 @@ const bootstrap: MashroomSecurityProviderPluginBootstrapFunction = async (plugin
         usePKCE,
     };
 
-    setCallbackConfiguration({
+    const callbackConfiguration: CallbackConfiguration = {
         rolesClaimName,
         adminRoles,
         extraDataMapping,
-    });
+    };
+
+    setCallbackConfiguration(callbackConfiguration);
 
     setClientConfiguration(clientConfiguration);
 
-    return new MashroomOpenIDConnectSecurityProvider(clientConfiguration, scope, extraAuthParams);
+    return new MashroomOpenIDConnectSecurityProvider(clientConfiguration, scope, extraAuthParams, callbackConfiguration);
 };
 
 export default bootstrap;

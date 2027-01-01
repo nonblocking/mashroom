@@ -1,3 +1,5 @@
+import {randomUUID} from 'crypto';
+import determineRoles from './determine-roles';
 
 import type {MashroomLogger} from '@mashroom/mashroom/type-definitions';
 import type {IDToken, UserInfoResponse} from 'openid-client';
@@ -11,46 +13,31 @@ export default (
     extraDataMapping: Record<string, string> | undefined | null,
     logger: MashroomLogger,
 ): MashroomSecurityUser => {
-    if (claims) {
-        // claims can be part of the ID Tokens (claims object) or in the userInfo object
-        let roles: Array<string> = [];
-        if (rolesClaimName) {
-            roles = (userInfo && Array.isArray(userInfo[rolesClaimName]) ? userInfo[rolesClaimName] as Array<string> : undefined) ||
-                (Array.isArray(claims[rolesClaimName]) ? claims[rolesClaimName] as Array<string> : undefined) ||
-                [];
-        }
-
-        const username = (userInfo && (userInfo.preferred_username || userInfo.sub || userInfo.email)) ||
-            claims.preferred_username as string | undefined || claims.sub || claims.email as string | undefined  || '';
-
-        let extraData: any = null;
-        if (extraDataMapping) {
-            extraData = {};
-            Object.keys(extraDataMapping).forEach((extraDataPropName) => {
-                const claimName = extraDataMapping[extraDataPropName];
-                extraData[extraDataPropName] = userInfo?.[claimName] || claims[claimName] || null;
-            });
-        }
-
-        return {
-            username,
-            displayName: (userInfo ? userInfo.name : claims.name as string | undefined ) || username,
-            email: userInfo ? userInfo.email : claims.email as string | undefined,
-            pictureUrl: userInfo ? userInfo.picture : null,
-            extraData,
-            roles: roles.concat(roles.some(r => adminRoles.indexOf(r) > -1) ? ['Administrator'] : []),
-            secrets: null,
-        };
-    } else {
-        logger.warn('User is authenticated be no claims or user info available!');
-        return {
-            username: '',
-            displayName: '',
-            email: null,
-            pictureUrl: null,
-            extraData: null,
-            roles: [],
-            secrets: null,
-        };
+    // The user data can be part of the ID Token (claims object) or the userInfo object. In OAuth2 mode there are no claims.
+    let username = (userInfo && (userInfo.preferred_username || userInfo.sub || userInfo.email)) ||
+        claims?.preferred_username as string | undefined || claims?.sub || claims?.email as string | undefined;
+    if (!username) {
+        // The username must be unique, otherwise all these users would share the same identity
+        username = `unknown-${randomUUID()}`;
+        logger.warn(`User is authenticated but no claims or user info available! Using generated username: ${username}`);
     }
+
+    let extraData: any = null;
+    if (extraDataMapping) {
+        extraData = {};
+        Object.keys(extraDataMapping).forEach((extraDataPropName) => {
+            const claimName = extraDataMapping[extraDataPropName];
+            extraData[extraDataPropName] = userInfo?.[claimName] || claims?.[claimName] || null;
+        });
+    }
+
+    return {
+        username,
+        displayName: (userInfo ? userInfo.name : claims?.name as string | undefined) || username,
+        email: userInfo ? userInfo.email : claims?.email as string | undefined,
+        pictureUrl: userInfo ? userInfo.picture : null,
+        extraData,
+        roles: determineRoles(claims, userInfo, rolesClaimName, adminRoles) ?? [],
+        secrets: null,
+    };
 };

@@ -6,7 +6,7 @@ const users: MashroomSecuritySimpleProviderUsers = {
             username: 'admin',
             displayName: 'Administrator',
             email: 'juergen.kofler@nonblocking.at',
-            passwordHash: '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918',
+            passwordHash: 'scrypt:16384:8:5:dfYhB61yeApWlEtTqiBqBg==:RycUPI6AbQig3nuugJyr5sKIUJxA5r5DseYeXlNyukw=',
             roles: [
                 'Administrator'
             ]
@@ -14,7 +14,7 @@ const users: MashroomSecuritySimpleProviderUsers = {
         {
             username: 'john',
             displayName: 'John Do',
-            passwordHash: '96d9632f363564cc3032521409cf22a852f2032eec099ed5967c0d000cec607a',
+            passwordHash: 'scrypt:16384:8:5:wm8V7+yo+qsLA7XghkKSTg==:jzgAjT3HcvH2YRzArV4B5EMEFOZ42EeLIrtwoLM1gLs=',
             roles: [
                 'Role2', 'Role5'
             ],

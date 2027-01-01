@@ -17,7 +17,7 @@
                 "clientId": "mashroom",
                 "clientSecret": "your-client-secret",
                 "redirectUrl": "http://localhost:5050/openid-connect-cb",
-                "usePKCE": false,
+                "usePKCE": true,
                 "extraAuthParams": {},
                 "extraDataMapping": null,
                 "rolesClaimName": "roles",

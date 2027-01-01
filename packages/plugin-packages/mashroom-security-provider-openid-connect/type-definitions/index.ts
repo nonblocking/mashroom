@@ -32,6 +32,7 @@ export type CallbackConfiguration = {
 
 export type OpenIDConnectAuthRequestData = {
     readonly state: string;
+    nonce?: string;
     codeVerifier?: string;
     readonly backUrl: string;
 }

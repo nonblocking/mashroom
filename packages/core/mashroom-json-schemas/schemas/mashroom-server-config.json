@@ -1050,7 +1050,7 @@
                         },
                         "usePKCE": {
                             "type": "boolean",
-                            "description": "Use the Proof Key for Code Exchange extension for the code flow (Default: false)"
+                            "description": "Use the Proof Key for Code Exchange extension for the code flow (Default: true)"
                         },
                         "extraAuthParams": {
                             "type": "object",

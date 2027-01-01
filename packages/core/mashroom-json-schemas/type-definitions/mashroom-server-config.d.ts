@@ -756,7 +756,7 @@ export interface Plugins {
      */
     redirectUrl: string;
     /**
-     * Use the Proof Key for Code Exchange extension for the code flow (Default: false)
+     * Use the Proof Key for Code Exchange extension for the code flow (Default: true)
      */
     usePKCE?: boolean;
     /**

@@ -50,7 +50,7 @@ And configure this plugin like this in the server config file:
             "displayName": "Administrator",
             "email": "xxxxx@xxxx.com",
             "pictureUrl": "xxxx",
-            "passwordHash": "8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918",
+            "passwordHash": "scrypt:16384:8:5:M2ayn8hJRw27ScyCd4Iz+g==:qFowmHa3oMk+iU+aCMqwn5a/vwt1RnWsXc30T1W9uW8=",
             "extraData": {
                 "firstName": "John",
                 "lastName": "Do"
@@ -65,7 +65,7 @@ And configure this plugin like this in the server config file:
         {
             "username": "john",
             "displayName": "John Do",
-            "passwordHash": "96d9632f363564cc3032521409cf22a852f2032eec099ed5967c0d000cec607a",
+            "passwordHash": "scrypt:16384:8:5:bferYSvjdEBxhlP0w+gsaw==:pavecjEH/so1HGFZy7j3L6Yl9vlQU2PWkZRf0DUFKCQ=",
             "roles": [
                 "User",
                 "PowerUser"
@@ -76,5 +76,14 @@ And configure this plugin like this in the server config file:
 
 ```
 
-The _passwordHash_ is the SHA256 hash of the password. _displayName_, _email_ and _pictureUrl_ are optional.
+The _passwordHash_ is the salted [scrypt](https://nodejs.org/api/crypto.html#cryptoscryptpassword-salt-keylen-options-callback) hash
+of the password in the form `scrypt:<N>:<r>:<p>:<salt base64>:<hash base64>`. You can generate it like this:
+
+```sh
+node -e "const c=require('crypto'),s=c.randomBytes(16),[N,r,p]=[16384,8,5];console.log(['scrypt',N,r,p,s.toString('base64'),c.scryptSync(process.argv[1],s,32,{N,r,p}).toString('base64')].join(':'))" 'my-password'
+```
+
+Unsalted SHA256 hashes still work, but they are easy to crack and should only be used for testing.
+
+_displayName_, _email_ and _pictureUrl_ are optional.
 _extraData_ will be mapped to _user.extraData_ and _secrets_ will be mapped to _user.secrets_.
