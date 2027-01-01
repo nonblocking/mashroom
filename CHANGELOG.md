@@ -3,6 +3,8 @@
 
 ## [unreleased]
 
+ * Core: Fixed the removal of plugin packages that are currently loaded: The plugins remained active and could not be unloaded anymore
+ * Core: Fixed plugins being loaded multiple times if several *plugin-package-definition-builder* plugins are registered at the same time
  * Core: Fixed the handling of multiple plugin packages with the same name (e.g. two remote packages with the same name in *package.json*):
    The plugins of the second package were never loaded and all further updates of it ignored
  * Core: Fixed the handling of removed or updated plugins that were still waiting for a plugin loader or a required plugin:

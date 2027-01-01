@@ -1269,4 +1269,104 @@ describe('MashroomPluginManager', () => {
             expect(mockPluginLoad).toHaveBeenCalledTimes(0);
         });
     });
+
+    describe('concurrent operations', () => {
+
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        const url = pathToFileURL('/test/a');
+        const url2 = pathToFileURL('/test/b');
+
+        // A manager with a loader that records all calls, load() and unload() take some time
+        const setup = (buildDefinition: any) => {
+            const calls: Array<string> = [];
+            const pluginManager = new MashroomPluginManager(mockPluginContextHolder, loggingUtils.dummyLoggerFactory, null);
+            const definitionBuilder = {name: 'Test', buildDefinition};
+            pluginManager.registerPluginLoader('web-app', {
+                name: 'Slow Loader',
+                generateMinimumConfig: () => ({}),
+                load: async ({name, pluginPackage}) => {
+                    calls.push(`load ${name} ${pluginPackage.version}`);
+                    await wait(50);
+                    calls.push(`loaded ${name} ${pluginPackage.version}`);
+                },
+                unload: async ({name, pluginPackage}) => {
+                    calls.push(`unload ${name} ${pluginPackage.version}`);
+                    await wait(50);
+                    calls.push(`unloaded ${name} ${pluginPackage.version}`);
+                },
+            });
+            pluginManager.registerPluginDefinitionBuilder(0, definitionBuilder);
+            pluginManager.registerPluginScanner(mockScanner);
+            return {pluginManager, calls};
+        };
+
+        const definition = (packageUrl: URL, version: string, pluginNames: Array<string>) => [{
+            packageUrl,
+            definition: {plugins: pluginNames.map((name) => ({name, type: 'web-app', bootstrap: './x.js'}))},
+            meta: {name: 'test', version} as any,
+        }];
+
+        it('unloads plugins if the package gets removed while loading', async () => {
+            const {pluginManager, calls} = setup(async (packageUrl: URL) => definition(packageUrl, '1', ['A', 'B']));
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(20);
+            scannerCallback!.removePackageUrl(url);
+            expect(pluginManager.plugins.length).toBe(0);
+            await wait(200);
+
+            expect(pluginManager.plugins.length).toBe(0);
+            expect(calls).toEqual(['load A 1', 'loaded A 1', 'unload A 1', 'unloaded A 1']);
+        });
+
+        it.each([['the same URL', url], ['another URL', url2]])('waits for the old plugins if a package is removed while loading and added again with %s', async (_, newUrl) => {
+            let version = 0;
+            const {pluginManager, calls} = setup(async (packageUrl: URL) => definition(packageUrl, String(++version), ['A']));
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(20);
+            scannerCallback!.removePackageUrl(url);
+            scannerCallback!.addOrUpdatePackageUrl(newUrl);
+            await wait(300);
+
+            expect(calls).toEqual(['load A 1', 'loaded A 1', 'unload A 1', 'unloaded A 1', 'load A 2', 'loaded A 2']);
+            expect(pluginManager.plugins.map(({name, status}) => [name, status])).toEqual([['A', 'loaded']]);
+        });
+
+        it('processes a package only once if multiple definition builders are registered at the same time', async () => {
+            const {pluginManager, calls} = setup(async () => null);
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(20);
+
+            for (const name of ['Builder 1', 'Builder 2']) {
+                pluginManager.registerPluginDefinitionBuilder(1, {
+                    name,
+                    buildDefinition: async (packageUrl: URL) => {
+                        await wait(5);
+                        return definition(packageUrl, '1', ['A']);
+                    },
+                });
+            }
+            await wait(200);
+
+            expect(calls).toEqual(['load A 1', 'loaded A 1']);
+        });
+
+        it('considers definition builders registered while the definition is built', async () => {
+            const {pluginManager, calls} = setup(async () => {
+                await wait(50);
+                return null;
+            });
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(20);
+            pluginManager.registerPluginDefinitionBuilder(1, {
+                name: 'Late Builder',
+                buildDefinition: async (packageUrl: URL) => definition(packageUrl, '1', ['A']),
+            });
+            await wait(300);
+
+            expect(calls).toEqual(['load A 1', 'loaded A 1']);
+            expect(pluginManager.potentialPluginPackages[0].definitionBuilderName).toBe('Late Builder');
+        });
+    });
 });
