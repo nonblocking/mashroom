@@ -205,9 +205,7 @@ describe('MashroomSecurityACLChecker', () => {
         const req: any = {
             path: '/portal',
             method: 'GET',
-            headers: {
-                'x-forwarded-for': '5.5.5.5',
-            },
+            ip: '5.5.5.5',
             pluginContext: {
                 loggerFactory: loggingUtils.dummyLoggerFactory,
             },
@@ -217,9 +215,7 @@ describe('MashroomSecurityACLChecker', () => {
         const req2: any = {
             path: '/portal/foo/bar',
             method: 'GET',
-            headers: {
-                'x-forwarded-for': '5.5.5.5',
-            },
+            ip: '5.5.5.5',
             pluginContext: {
                 loggerFactory: loggingUtils.dummyLoggerFactory,
             },
@@ -234,9 +230,7 @@ describe('MashroomSecurityACLChecker', () => {
         const req: any = {
             path: '/portal/foo/bar',
             method: 'GET',
-            headers: {
-                'x-forwarded-for': '10.5.5.5',
-            },
+            ip: '10.5.5.5',
             pluginContext: {
                 loggerFactory: loggingUtils.dummyLoggerFactory,
             }
@@ -261,9 +255,7 @@ describe('MashroomSecurityACLChecker', () => {
         const req: any = {
             path: '/portal/foo/bar',
             method: 'GET',
-            headers: {
-                'x-forwarded-for': '10.3.3.4',
-            },
+            ip: '10.3.3.4',
             pluginContext: {
                 loggerFactory: loggingUtils.dummyLoggerFactory,
             },
@@ -289,9 +281,7 @@ describe('MashroomSecurityACLChecker', () => {
         const req: any = {
             path: '/portal/foo/bar',
             method: 'GET',
-            headers: {
-                'x-forwarded-for': '5.5.5.5',
-            },
+            ip: '5.5.5.5',
             pluginContext: {
                 loggerFactory: loggingUtils.dummyLoggerFactory,
             }
@@ -316,15 +306,83 @@ describe('MashroomSecurityACLChecker', () => {
         const req: any = {
             path: '/foo/x/bar',
             method: 'GET',
-            headers: {
-                'x-forwarded-for': '1.2.3.4',
-            },
+            ip: '1.2.3.4',
             pluginContext: {
                 loggerFactory: loggingUtils.dummyLoggerFactory,
             }
         };
 
         expect(await aclChecker.allowed(req, user)).toBeFalsy();
+    });
+
+    it('ignores IP addresses from untrusted headers', async () => {
+        const aclChecker = new MashroomSecurityACLChecker('./test-acl-new.json', __dirname, loggingUtils.dummyLoggerFactory);
+
+        const req: any = {
+            path: '/portal/foo/bar',
+            method: 'GET',
+            ip: '5.5.5.5',
+            headers: {
+                'x-client-ip': '10.5.5.5',
+                'x-forwarded-for': '10.5.5.5',
+            },
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+            },
+        };
+
+        expect(await aclChecker.allowed(req, null)).toBe(false);
+    });
+
+    describe('path matching', () => {
+
+        const isAnonymousAllowed = (path: string) => {
+            const aclChecker = new MashroomSecurityACLChecker('./test-acl-paths.json', __dirname, loggingUtils.dummyLoggerFactory);
+            const req: any = {
+                path,
+                method: 'GET',
+                pluginContext: {
+                    loggerFactory: loggingUtils.dummyLoggerFactory,
+                },
+            };
+            return aclChecker.allowed(req, null);
+        };
+
+        it.each([
+            ['plain path', '/secret/a'],
+            ['different case', '/SECRET/a'],
+            ['encoded characters', '/%73ecret/a'],
+            ['encoded slash', '/secret%2Fa'],
+            ['encoded line break', '/secret/%0Aa'],
+            ['leading double slash', '//secret/a'],
+            ['multiple trailing slashes', '/exact//'],
+            ['multiple single segment wildcards', '/a/1/b/2'],
+            ['encoded slash in a single segment wildcard', '/a/1%2F2/b/3'],
+            ['multiple multi segment wildcards', '/c/1/2/d/3/4'],
+            ['multi segment wildcards without segments', '/c/d'],
+            ['encoded pattern', '/my%20path'],
+            ['special characters in pattern', '/v1.0+(x)'],
+            ['trailing slash in pattern', '/trailing'],
+            ['encoded slash leaving a public path', '/secret/public%2F..%2Fa'],
+            ['dot segments leaving a public path', '/secret/public/../a'],
+            ['encoded dot segments leaving a public path', '/secret/public/%2e%2e/a'],
+            ['malformed encoding', '/foo/%zz'],
+        ])('denies access: %s', async (_, path) => {
+            expect(await isAnonymousAllowed(path)).toBe(false);
+        });
+
+        it.each([
+            ['unprotected path', '/foo'],
+            ['unprotected path with encoded characters', '/foo/%C3%A4%2Fb'],
+            ['public sub path', '/secret/public/a%20b'],
+            ['same prefix', '/secret2'],
+            ['more segments than single segment wildcards', '/a/1/b/2/3'],
+            ['dot is not a wildcard', '/v1x0+(x)'],
+            ['dots in file names', '/foo/..a/b..js'],
+        ])('allows access: %s', async (_, path) => {
+            expect(await isAnonymousAllowed(path)).toBe(true);
+        });
+
     });
 
 });

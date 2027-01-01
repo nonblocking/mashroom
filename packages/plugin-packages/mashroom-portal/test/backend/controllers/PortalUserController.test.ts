@@ -299,6 +299,11 @@ describe('PortalUserController', () => {
 
         await controller.logout(req2, res);
         expect(redirectUrl).toBe('/portal/web');
+
+        // Browsers treat backslashes like slashes
+        req2.query.redirectUrl = '/\\www.example.com';
+        await controller.logout(req2, res);
+        expect(redirectUrl).toBe('/portal/web');
     });
 
 });

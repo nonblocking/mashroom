@@ -3,6 +3,14 @@
 
 ## [unreleased]
 
+ * Security: The client IP address is no longer taken from arbitrary HTTP headers such as *X-Client-IP*, which allowed it to bypass IP based ACL rules.
+   Now only the *X-Forwarded-For* header is considered, according to the *trustProxy* server config property.
+   If the server is directly accessible (without reverse proxy) set *trustProxy* to *false*, because the default is *1*
+ * Security: Fixed ACL path rules that could be bypassed with encoded characters or multiple slashes, and patterns with multiple wildcards.
+   Requests with malformed encoding or dot segments in the path are now rejected if an ACL exists.
+   Only the documented wildcards * and ** are supported in ACL paths, all other characters are now treated literally (no regular expressions)
+ * Security: Fixed open redirects after login and logout (e.g. */login?redirectUrl=/\\example.com*)
+ * Security: A new session is now created during login to prevent session fixation attacks
  * Core: Plugins that are not loaded because another package contains a plugin with the same name are now logged and shown in the Admin UI,
    and they are loaded as soon as the other plugin is removed
  * Core: Fixed the handling of *plugin-package-definition-builder* plugins that return multiple packages for a single URL or packages with a different URL:

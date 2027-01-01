@@ -112,7 +112,7 @@ export default class PortalUserController {
                 if (req.query.redirectUrl) {
                     // Use the redirect query param if any
                     const redirectParam = decodeURIComponent(req.query.redirectUrl as string);
-                    if (redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+                    if (requestUtils.isSameOriginRedirectUrl(redirectParam)) {
                         redirectUrl = redirectParam;
                     }
                 }

@@ -74,6 +74,9 @@ The general structure is:
 
  * The path can contain the wildcard "\*" for single segments and "\*\*" for multiple segments
  * "any" includes anonymous users
+ * All other characters in the path are treated literally. The rules are matched against the decoded request path
+ * The client IP address is determined according to the _trustProxy_ server config property. The default (1) trusts the last entry in
+   the _X-Forwarded-For_ header, so set it to _false_ if the server is directly accessible, otherwise clients can fake their IP address
  * IP addresses can also contain wildcards: "?" for a single digit, "\*" for single segments and "\*\*" for multiple segments
 
 Example: Allow all users except the ones that come from an IP address starting with 12:

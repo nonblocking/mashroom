@@ -25,12 +25,31 @@
         "@mashroom/mashroom-csrf-protection": "3.0.0-alpha.3",
         "@mashroom/mashroom-i18n": "3.0.0-alpha.3",
         "@mashroom/mashroom-security": "3.0.0-alpha.3",
+        "@mashroom/mashroom-utils": "3.0.0-alpha.3",
         "@mashroom/mashroom-vhost-path-mapper": "3.0.0-alpha.3",
         "@types/express-session": "^1.19.0"
+    },
+    "jest": {
+        "testEnvironment": "node",
+        "roots": [
+            "<rootDir>/test"
+        ],
+        "testRegex": "(\\.(test|spec))\\.ts",
+        "transform": {
+            "^.+\\.ts$": "ts-jest"
+        },
+        "reporters": [
+            "default",
+            "jest-junit"
+        ]
+    },
+    "jest-junit": {
+        "outputDirectory": "./test-reports"
     },
     "scripts": {
         "lint": "eslint --fix",
         "type-check": "tsc --noEmit",
+        "test": "jest",
         "dev": "nodemon --watch src -e ts,scss --exec \"npm run build && node dist/dev-server.js\"",
         "build": "babel src/js --extensions \".ts\" -d dist && sass --style compressed --no-source-map src/sass/style.scss dist/style.css"
     }

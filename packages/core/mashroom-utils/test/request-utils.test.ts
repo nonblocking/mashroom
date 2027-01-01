@@ -1,5 +1,5 @@
 
-import {isHtmlRequest, isAjaxRequest, isStaticResourceRequest} from '../src/request-utils';
+import {isHtmlRequest, isAjaxRequest, isStaticResourceRequest, isSameOriginRedirectUrl} from '../src/request-utils';
 
 describe('request-utils.isHtmlRequest', () => {
 
@@ -60,5 +60,27 @@ describe('request-utils.isStaticResourceRequest', () => {
         expect(isStaticResourceRequest(req1)).toBeFalsy();
         expect(isStaticResourceRequest(req2)).toBeTruthy();
         expect(isStaticResourceRequest(req3)).toBeTruthy();
+    });
+});
+
+describe('request-utils.isSameOriginRedirectUrl', () => {
+
+    it.each(['/', '/foo/bar?x=1#y', '/foo?url=https://example.com', '/foo//bar'])('accepts %j', (url) => {
+        expect(isSameOriginRedirectUrl(url)).toBe(true);
+    });
+
+    it.each([
+        '',
+        'foo',
+        'https://example.com',
+        'javascript:alert(1)',
+        '//example.com',
+        '///example.com',
+        '/\\example.com',
+        '\\\\example.com',
+        '/\t/example.com',
+        '/\n\\example.com',
+    ])('rejects %j', (url) => {
+        expect(isSameOriginRedirectUrl(url)).toBe(false);
     });
 });

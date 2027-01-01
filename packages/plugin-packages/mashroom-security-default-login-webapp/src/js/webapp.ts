@@ -4,6 +4,7 @@ import {URL} from 'url';
 import express from 'express';
 import {engine} from 'express-handlebars';
 import bodyParser from 'body-parser';
+import {requestUtils} from '@mashroom/mashroom-utils';
 import i18n from './i18n';
 import helpers from './handlebar-helpers';
 import context from './context';
@@ -154,7 +155,7 @@ const redirect = (req: Request, res: Response) => {
     }
     if (query && query.redirectUrl) {
         const redirectParam = decodeURIComponent(query.redirectUrl);
-        if (redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+        if (requestUtils.isSameOriginRedirectUrl(redirectParam)) {
             redirectUrl = redirectParam;
         }
     }

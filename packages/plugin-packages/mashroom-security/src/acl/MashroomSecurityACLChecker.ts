@@ -39,7 +39,6 @@ export default class MashroomSecurityACLChecker implements MashroomSecurityACLCh
         const logger: MashroomLogger = req.pluginContext.loggerFactory('mashroom.security.acl');
 
         const path = req.path;
-        const effectivePath = path.endsWith('/') ? path.substr(0, path.length - 1) : path;
         const method = req.method as HttpMethod;
         const username = user ? user.username : 'anonymous';
         const clientIP = ipUtils.getClientIP(req);
@@ -47,17 +46,49 @@ export default class MashroomSecurityACLChecker implements MashroomSecurityACLCh
         logger.debug(`ACL check: url: ${path}, method: ${method}, clientIP: ${clientIP},  user: ${username}`);
 
         const pathRuleList = await this._getPathRuleList(logger);
-        const matchingRule = pathRuleList.find((r) => !!effectivePath.match(r.regexp));
-
-        if (matchingRule) {
-            const allowed = this._checkAllowed(matchingRule.pathRule, method, user, req);
-            if (!allowed) {
-                logger.debug(`ACL check: Access denied for user '${username}' at url '${path}' with method: '${method}'`);
-            }
-            return allowed;
+        if (pathRuleList.length === 0) {
+            return true;
         }
 
-        return true;
+        const effectivePaths = this._getEffectivePaths(path);
+        if (!effectivePaths) {
+            logger.warn(`ACL check: Access denied because of malformed or ambiguous path: '${path}'`);
+            return false;
+        }
+
+        const allowed = effectivePaths.every((effectivePath) => {
+            const matchingRule = pathRuleList.find((r) => r.regexp.test(effectivePath));
+            return !matchingRule || this._checkAllowed(matchingRule.pathRule, method, user, req);
+        });
+        if (!allowed) {
+            logger.debug(`ACL check: Access denied for user '${username}' at url '${path}' with method: '${method}'`);
+        }
+        return allowed;
+    }
+
+    /*
+     * Get the decoded path(s) that need to be checked, or null if the path is malformed.
+     * Encoded slashes are ambiguous: Express treats them as part of a segment, but backends might treat them as separator.
+     * So, in that case both variants are returned and both must be permitted.
+     */
+    private _getEffectivePaths(path: string): Array<string> | null {
+        let decodedPath;
+        let decodedPathKeepSlashes;
+        try {
+            decodedPath = decodeURIComponent(path);
+            decodedPathKeepSlashes = path.split(/%2f/i).map((part) => decodeURIComponent(part)).join('%2F');
+        } catch {
+            return null;
+        }
+        // Browsers resolve dot segments, so they only occur in manipulated requests
+        if (decodedPath.split(/[/\\]/).some((segment) => segment === '.' || segment === '..')) {
+            return null;
+        }
+        return [...new Set([decodedPathKeepSlashes, decodedPath].map((p) => this._normalizeSlashes(p)))];
+    }
+
+    private _normalizeSlashes(path: string): string {
+        return path.replace(/\/{2,}/g, '/').replace(/\/$/, '');
     }
 
     private _checkAllowed(httpMethods: MashroomSecurityACLHTTPMethods, method: HttpMethod, user: MashroomSecurityUser | undefined | null, req: Request): boolean {
@@ -127,11 +158,26 @@ export default class MashroomSecurityACLChecker implements MashroomSecurityACLCh
     }
 
     private _pathToRegExp(pathPattern: string): RegExp {
-        let pattern = pathPattern;
-        pattern = pattern.replace('/**', '(\\/.*)?');
-        pattern = pattern.replace('/*', '\\/[^/]*');
-        pattern = pattern.replace('/', '\\/');
-        pattern = `^${pattern}$`;
-        return new RegExp(pattern, 'i');
+        let normalizedPattern = pathPattern;
+        try {
+            // Request paths are decoded as well
+            normalizedPattern = decodeURIComponent(pathPattern);
+        } catch {
+            // Not encoded, use as is
+        }
+        const pattern = this._normalizeSlashes(normalizedPattern).replace(/\/\*\*|\*\*|\*|[\\^$.+?()[\]{}|/]/g, (token) => {
+            switch (token) {
+                case '/**':
+                    return '(\\/.*)?';
+                case '**':
+                    return '.*';
+                case '*':
+                    return '[^/]*';
+                default:
+                    return `\\${token}`;
+            }
+        });
+        // s: The decoded path could contain line breaks
+        return new RegExp(`^${pattern}$`, 'is');
     }
 }

@@ -24,6 +24,8 @@ export const SECURITY_SESSION_PROPERTY_PREFX = '__MASHROOM_SECURITY_';
 
 const RESOURCE_PERMISSIONS_COLLECTION_NAME = 'mashroom-security-resource-permissions';
 const ROLE_DEFINITIONS_COLLECTION_NAME = 'mashroom-security-role-definitions';
+// The cookie belongs to the new session, and the CSRF token could be known by an attacker who planted the old session
+const SESSION_PROPERTIES_NOT_TO_COPY = ['cookie', '__MASHROOM_CSRF_TOKEN'];
 
 const privatePropsMap: WeakMap<MashroomSecurityService, {
     securityProviderRegistry: MashroomSecurityProviderRegistry;
@@ -273,6 +275,8 @@ export default class MashroomSecurityService implements MashroomSecurityServiceT
         const securityProvider = this._getSecurityProvider(logger);
         if (securityProvider) {
             try {
+                // Create a new session before the provider stores the user in it, to prevent session fixation attacks
+                await this._createNewSessionIfAny(request, true);
                 return await securityProvider.login(request, username, password);
             } catch (e) {
                 logger.error('Security provider returned error: ', e);
@@ -317,7 +321,7 @@ export default class MashroomSecurityService implements MashroomSecurityServiceT
         return storageService.getCollection(ROLE_DEFINITIONS_COLLECTION_NAME);
     }
 
-    private async _createNewSessionIfAny(request: Request): Promise<void> {
+    private async _createNewSessionIfAny(request: Request, keepData = false): Promise<void> {
         const logger: MashroomLogger = request.pluginContext.loggerFactory('mashroom.security.service');
         if (!request.session) {
             return;
@@ -333,9 +337,9 @@ export default class MashroomSecurityService implements MashroomSecurityServiceT
                 if (err) {
                     logger.warn('Session invalidation failed!', err);
                 } else {
-                    // Copy only the security stuff we need for ongoing authentication flows
+                    // By default, copy only the security stuff we need for ongoing authentication flows
                     Object.keys(oldSession).forEach((sessionKey) => {
-                       if (sessionKey.indexOf(SECURITY_SESSION_PROPERTY_PREFX) === 0) {
+                       if (sessionKey.indexOf(SECURITY_SESSION_PROPERTY_PREFX) === 0 || (keepData && !SESSION_PROPERTIES_NOT_TO_COPY.includes(sessionKey))) {
                            request.session[sessionKey] = oldSession[sessionKey];
                        }
                     });

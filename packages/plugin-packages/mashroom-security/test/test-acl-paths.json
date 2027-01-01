@@ -1,0 +1,42 @@
+{
+    "/secret/public/**": {
+        "*": {
+            "allow": "any"
+        }
+    },
+    "/secret/**": {
+        "*": {
+            "allow": ["User"]
+        }
+    },
+    "/exact": {
+        "*": {
+            "allow": ["User"]
+        }
+    },
+    "/a/*/b/*": {
+        "*": {
+            "allow": ["User"]
+        }
+    },
+    "/c/**/d/**": {
+        "*": {
+            "allow": ["User"]
+        }
+    },
+    "/my%20path": {
+        "*": {
+            "allow": ["User"]
+        }
+    },
+    "/v1.0+(x)": {
+        "*": {
+            "allow": ["User"]
+        }
+    },
+    "/trailing/": {
+        "*": {
+            "allow": ["User"]
+        }
+    }
+}

@@ -264,4 +264,55 @@ describe('MashroomSecurityService', () => {
         });
     });
 
+    it('creates a new session before the login to prevent session fixation', async () => {
+        // Like in express-session the id and the methods are not enumerable
+        const createSession = (id: string, data: any = {}) => Object.defineProperties({cookie: {sessionId: id}, ...data}, {
+            id: {value: id},
+            regenerate: {
+                value: (cb: (err: Error | null) => void) => {
+                    req.session = createSession('new');
+                    cb(null);
+                },
+            },
+            save: {
+                value: (cb: () => void) => cb(),
+            },
+        });
+        const req: any = {
+            pluginContext: {
+                loggerFactory: loggingUtils.dummyLoggerFactory,
+            },
+        };
+        const oldSession = createSession('old', {
+            lang: 'de',
+            other: 'foo',
+            __MASHROOM_CSRF_TOKEN: 'known-by-attacker',
+        });
+        req.session = oldSession;
+        const securityProviderRegistry: any = {
+            findProvider() {
+                return {
+                    async login(request: any, username: string) {
+                        request.session.user = username;
+                        return {
+                            success: true,
+                        };
+                    }
+                };
+            }
+        };
+
+        const securityService = new MashroomSecurityService('testProvider', null, securityProviderRegistry, {} as any);
+        const result = await securityService.login(req, 'john', 'secret');
+
+        expect(result.success).toBe(true);
+        expect(oldSession.user).toBeUndefined();
+        expect(req.session.id).toBe('new');
+        expect(req.session.user).toBe('john');
+        expect(req.session.lang).toBe('de');
+        expect(req.session.other).toBe('foo');
+        expect(req.session.cookie).toEqual({sessionId: 'new'});
+        expect(req.session.__MASHROOM_CSRF_TOKEN).toBeUndefined();
+    });
+
 });

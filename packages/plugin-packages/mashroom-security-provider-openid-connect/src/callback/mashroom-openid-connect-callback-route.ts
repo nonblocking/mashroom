@@ -1,9 +1,11 @@
 import {authorizationCodeGrant, fetchUserInfo} from 'openid-client';
 import {skipSubjectCheck} from 'oauth4webapi';
+import {requestUtils} from '@mashroom/mashroom-utils';
 import determineConfiguration from '../determine-configuration';
 import createUser from '../create-user';
 import toTokenSet from '../to-token-set';
 import saveSession from '../save-session';
+import regenerateSession from '../regenerate-session';
 import {OICD_AUTH_DATA_SESSION_KEY, OICD_REQUEST_DATA_SESSION_KEY_PREFIX, OICD_USER_SESSION_KEY} from '../constants';
 
 import type {AuthorizationCodeGrantChecks} from 'openid-client';
@@ -28,7 +30,7 @@ export const setClientConfiguration = (clientConfiguration: ClientConfiguration)
 };
 
 const backToStartPage = (response: Response, defaultBackUrl: string, backUrl?: string | undefined) => {
-    if (backUrl) {
+    if (backUrl && requestUtils.isSameOriginRedirectUrl(backUrl)) {
         response.redirect(backUrl);
     } else {
         response.redirect(defaultBackUrl);
@@ -96,6 +98,8 @@ export default (defaultBackUrl: string) => {
                 lastTokenCheck: Date.now(),
                 tokenSet,
             };
+            await regenerateSession(request, logger);
+
             request.session[OICD_AUTH_DATA_SESSION_KEY] = authData;
             request.session[OICD_USER_SESSION_KEY] = mashroomUser;
             if (request.session.cookie.maxAge && authData?.tokenSet.expires_at && authData.tokenSet.expires_at * 1000 >= Date.now() + request.session.cookie.maxAge) {

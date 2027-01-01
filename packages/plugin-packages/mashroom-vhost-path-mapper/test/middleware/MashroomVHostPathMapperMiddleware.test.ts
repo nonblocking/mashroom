@@ -214,7 +214,35 @@ describe('MashroomVHostPathMapperMiddleware', () => {
         expect(location.mock.calls.length).toBe(1);
         expect(location.mock.calls[0][0]).toBe('/base/y/foo?x=4');
     });
+
+    it.each([
+        ['/portal/web//example.com', '/example.com'],
+        ['/portal/web/\\example.com', '/example.com'],
+        ['/portal/webhttp:example.com', '/http:example.com'],
+    ])('does not map the redirect %j to a different host', (redirectUrl, expectedLocation) => {
+        context.considerHttpHeaders = [];
+        context.vhostDefinitions = {
+            'my-company.com': {
+                mapping: {
+                    '/': '/portal/web'
+                }
+            }
+        };
+        const req: any = {
+            hostname: 'my-company.com',
+            url: '/login',
+            headers: {},
+            pluginContext,
+        };
+        const location = jest.fn();
+        const res: any = {
+            location,
+        };
+
+        new MashroomVHostPathMapperMiddleware().middleware()(req, res, jest.fn());
+        res.location(redirectUrl);
+
+        expect(location).toHaveBeenCalledWith(expectedLocation);
+    });
+
 });
-
-
-

@@ -55,7 +55,8 @@ export default class MashroomVHostPathMapperMiddleware implements MashroomVHostP
                             if (redirectPath) {
                                 const redirectMappingResult = mapPath(redirectPath, hostDefinition, true);
                                 if (redirectMappingResult) {
-                                    fixedRedirectUrl = redirectMappingResult.url || '/';
+                                    // Exactly one leading slash, otherwise the result could point to a different host (e.g. //example.com)
+                                    fixedRedirectUrl = `/${redirectMappingResult.url.replace(/^[/\\]+/, '')}`;
                                     logger.debug(`Redirect location has been mapped: ${redirectUrl} -> ${fixedRedirectUrl}`);
                                 }
                             }
