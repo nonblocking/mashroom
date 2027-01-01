@@ -5,7 +5,7 @@ import {
 import context from '../context/global-portal-context';
 import {calculatePermissions, getUser, isProxyAccessPermitted, isSitePathPermitted,} from '../utils/security-utils';
 import {portalAppContext} from '../utils/logging-utils';
-import {getSitePath} from '../utils/path-utils';
+import {containsDotSegments, getSitePath} from '../utils/path-utils';
 import {getEnhancementPluginWithAddProxyRequestHeaders, getEnhancementPluginWithOverwriteProxyTargetUrl} from '../utils/app-enhancement-utils';
 
 import type {Request, Response} from 'express';
@@ -38,6 +38,12 @@ export default class PortalHttpProxyController {
 
             if (pathParts.length < 2) {
                 logger.warn(`Invalid rest proxy path: ${path}`);
+                res.sendStatus(400);
+                return;
+            }
+
+            if (containsDotSegments(path)) {
+                logger.error(`Rejecting rest proxy request with dot segments in the path: ${path}`);
                 res.sendStatus(400);
                 return;
             }

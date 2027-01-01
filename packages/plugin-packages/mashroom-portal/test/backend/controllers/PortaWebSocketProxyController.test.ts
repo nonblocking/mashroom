@@ -154,6 +154,7 @@ describe('PortalPageController', () => {
 
     beforeEach(() => {
         httpProxyServiceForwardMock.mockReset();
+        httpProxyServiceForwardWsMock.mockReset();
     });
 
     it('forwards WebSocket requests to the targetUri', async () => {
@@ -179,5 +180,34 @@ describe('PortalPageController', () => {
 
         expect(httpProxyServiceForwardWsMock.mock.calls.length).toBe(1);
         expect(httpProxyServiceForwardWsMock.mock.calls[0][3]).toBe('wss://www.mashroom-server.com/ws/foo?x=1');
+    });
+
+    it.each([
+        ['../admin', 400],
+        ['foo/%2e%2e/%2E%2E/admin', 400],
+        ['..%2fadmin?x=1', 400],
+        ['..%5cadmin', 400],
+        ['..;x/admin', 400],
+        ['%zz', 400],
+        ['foo..bar/...?path=../x', null],
+    ])('only forwards paths within the targetUri: %s', async (path, expectedStatus) => {
+        const req: any = {
+            url: `/portal/web/___/proxy/Test%20Portal%20App%201/my-ws-proxy/${path}`,
+            headers: {},
+            pluginContext,
+        };
+        const socket: any = {
+            end: jest.fn(),
+        };
+
+        const controller = new PortalWebSocketpProxyController('/portal', pluginRegistry);
+        await controller.forward(req, socket, Buffer.from(''));
+
+        if (expectedStatus) {
+            expect(socket.end.mock.calls[0][0]).toContain(`HTTP/1.1 ${expectedStatus} `);
+            expect(httpProxyServiceForwardWsMock).not.toHaveBeenCalled();
+        } else {
+            expect(httpProxyServiceForwardWsMock.mock.calls[0][3]).toBe(`wss://www.mashroom-server.com/ws/${path}`);
+        }
     });
 });

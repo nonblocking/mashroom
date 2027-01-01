@@ -36,3 +36,12 @@ export const getFrontendApiBasePath = (req: Request): string => {
 export const getFrontendResourcesBasePath = (req: Request, cdnHost: string | undefined | null): string => {
     return `${cdnHost || ''}${getFrontendSiteBasePath(req, !!cdnHost)}${PORTAL_INTERNAL_PATH}`;
 };
+
+/*
+ * Check if the given (decoded) path contains segments that could be used to leave the base path.
+ * Browsers resolve dot segments, so they only occur in manipulated requests.
+ * Also considers backslashes and path parameters (..;foo) because some servers ignore them.
+ */
+export const containsDotSegments = (path: string): boolean => {
+    return path.split(/[/\\]/).some((segment) => /^\.{1,2}(;.*)?$/.test(segment));
+};

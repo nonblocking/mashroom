@@ -8,6 +8,7 @@ import {
 import context from '../context/global-portal-context';
 import {calculatePermissions, getUser, isProxyAccessPermitted, isSitePathPermitted,} from '../utils/security-utils';
 import {portalAppContext} from '../utils/logging-utils';
+import {containsDotSegments} from '../utils/path-utils';
 import type {MashroomMiddlewareStackService,IncomingMessageWithContext} from '@mashroom/mashroom/type-definitions';
 
 import type {Socket} from 'net';
@@ -57,6 +58,20 @@ export default class PortalRestProxyController {
             const [sitePathName, internalPrefix, proxyPrefix, encodedPluginName, proxyName, ...targetPathParts] = path.split('/');
             if (internalPrefix !== PORTAL_INTERNAL_PATH.substr(1) || proxyPrefix !== PORTAL_APP_REST_PROXY_BASE_PATH.substr(1)) {
                 logger.warn(`Invalid proxy path: ${path}`);
+                sendStatus(400);
+                return;
+            }
+
+            let decodedPath;
+            try {
+                decodedPath = decodeURIComponent(path.split('?')[0]);
+            } catch {
+                logger.warn(`Invalid proxy path: ${path}`);
+                sendStatus(400);
+                return;
+            }
+            if (containsDotSegments(decodedPath)) {
+                logger.error(`Rejecting proxy request with dot segments in the path: ${path}`);
                 sendStatus(400);
                 return;
             }

@@ -1,7 +1,8 @@
 import {fileTypeUtils} from '@mashroom/mashroom-utils';
 import {portalAppContext} from '../utils/logging-utils';
 import {streamResource, isNotFoundError, isTimeoutError} from '../utils/resource-utils';
-import {getFrontendResourcesBasePath, getSitePath} from '../utils/path-utils';
+import {containsDotSegments, getFrontendResourcesBasePath, getSitePath} from '../utils/path-utils';
+import {getPortalAppResourceUri, isPortalAppApiEndpoint} from '../utils/portal-app-resource-utils';
 import {findPortalAppInstanceOnPage, getPage} from '../utils/model-utils';
 import {
     getUser,
@@ -112,6 +113,12 @@ export default class PortalAppController {
         const resourcePathSegments = req.params.resourcePath as unknown as Array<string>;
         const resourcePath = resourcePathSegments.join('/');
 
+        if (containsDotSegments(resourcePath)) {
+            logger.error('Rejecting resource request with dot segments in the path:', resourcePath);
+            res.sendStatus(404);
+            return;
+        }
+
         const portalApp = this._getPortalApp(pluginName);
         if (!portalApp) {
             logger.warn(`Portal App not found: ${pluginName}`);
@@ -137,6 +144,12 @@ export default class PortalAppController {
 
         const resourceType = typeAndResourcePathSegments[0] as 'css' | 'js';
         const resourcePath = typeAndResourcePathSegments.slice(1).join('/');
+
+        if (containsDotSegments(resourcePath)) {
+            logger.error('Rejecting resource request with dot segments in the path:', resourcePath);
+            res.sendStatus(404);
+            return;
+        }
 
         // Find Portal Apps that provide the shared resource
         const portalApps = this._pluginRegistry.portalApps.filter((portalApp) => {
@@ -314,12 +327,10 @@ export default class PortalAppController {
             }
         }
 
-        const resourceUri = `${portalApp.resourcesRootUrl}/${resourcePath}`;
+        const resourceUri = getPortalAppResourceUri(portalApp, resourcePath);
 
-        // Security check: A proxy target could be a sub path of the resource base URL,
-        // so, make sure this route is not misused to access an API endpoint
-        const hasExtension = !!resourceUri.match(/\.\w{2,5}$/);
-        if (!hasExtension && portalApp.proxies && Object.values(portalApp.proxies).some(({targetUri}) => resourceUri.startsWith(targetUri))) {
+        // Security check: Make sure this route is not misused to access an API endpoint
+        if (isPortalAppApiEndpoint(portalApp, resourceUri)) {
             logger.error('Attempted access to an API endpoint via resource request:', resourceUri);
             res.sendStatus(401);
             return false;
