@@ -3,32 +3,65 @@ import {safeEvaluateStringTemplate, evaluateTemplatesInConfigObject} from '../sr
 
 describe('config-utils.safeEvaluateStringTemplate', () => {
 
-    it('evaluates a dynamic string template', () => {
-        const template = 'Hello ${name ? name.toString() : "??"}!';
+    it('replaces environment variables', () => {
         const context = {
-            name: 'John',
+            env: {
+                GREETING: 'Hello',
+                USER_NAME1: 'John',
+            },
         };
 
-        expect(safeEvaluateStringTemplate(template, context)).toBe('Hello John!');
+        expect(safeEvaluateStringTemplate('Hello ${env.USER_NAME1}!', context)).toBe('Hello John!');
+        expect(safeEvaluateStringTemplate('${env.GREETING} ${env.USER_NAME1}${env.USER_NAME1}!', context)).toBe('Hello JohnJohn!');
     });
 
-    it('evaluates multiple dynamic string template', () => {
-        const template = '${greeting} ${name}!';
+    it('does not interpret anything except the environment variables', () => {
         const context = {
-            name: 'John',
-            greeting: 'Hello',
+            env: {
+                FOO: '$& ${env.BAR}',
+                BAR: 'secret',
+            },
         };
 
-        expect(safeEvaluateStringTemplate(template, context)).toBe('Hello John!');
+        expect(safeEvaluateStringTemplate('`C:\\temp\\${env.FOO}`', context)).toBe('`C:\\temp\\$& ${env.BAR}`');
+        expect(safeEvaluateStringTemplate('${env.BAR}`+globalThis["process"]["pid"]+`', context)).toBe('secret`+globalThis["process"]["pid"]+`');
     });
 
-    it('does not evaluate a template that tries to access some global variable', () => {
-        const template = 'Hello ${name}! And now die! ${true && process.exit()}';
+    it('does not resolve undefined variables and inherited properties', () => {
+        expect(safeEvaluateStringTemplate('${env.FOO}', {env: {}})).toBe('undefined');
+        expect(safeEvaluateStringTemplate('${env.constructor}', {env: {}})).toBe('undefined');
+        expect(safeEvaluateStringTemplate('${env.__proto__}', {env: {}})).toBe('undefined');
+        expect(safeEvaluateStringTemplate('${env.FOO}', {})).toBe('undefined');
+    });
+
+    it.each([
+        '${true && process.exit()}',
+        '${globalThis["process"]["exit"]()}',
+        '${env.constructor.constructor("return process")()}',
+        '${env["FOO"]}',
+        '${env.FOO || "default"}',
+        '${env.FOO.length}',
+        '${ env.FOO }',
+        '${env}',
+        '${name}',
+        '${}',
+        '${env.FOO',
+        '${`${env.FOO}`}',
+        '${${env.FOO}env.FOO}',
+        '$${env.FOO}{env.FOO}',
+    ])('rejects the unsupported expression %s', (expression) => {
+        const template = `Hello \${env.FOO}! ${expression}`;
         const context = {
+            env: {
+                FOO: 'foo',
+            },
             name: 'John',
         };
 
-        expect(() => safeEvaluateStringTemplate(template, context)).toThrow('Template tries to access global objects: Hello ${name}! And now die! ${true && process.exit()}');
+        // Check multiple times to make sure the check is stateless
+        for (let i = 0; i < 3; i++) {
+            expect(() => safeEvaluateStringTemplate(template, context)).toThrow(`Template contains unsupported expressions, only \${env.NAME} is allowed: ${template}`);
+        }
     });
 
     it('ignores no template strings', () => {
@@ -72,6 +105,26 @@ describe('config-utils.evaluateTemplatesInConfigObject', () => {
                 }
             }
         });
+    });
+
+    it('keeps strings with unsupported expressions and logs an error', () => {
+        const config = {
+            foo: '${globalThis["process"]["pid"]}',
+            bar: '${env.SERVER_NAME}',
+        };
+
+        process.env.SERVER_NAME = 'MyServer';
+
+        const logger = {
+            error: jest.fn(),
+        };
+        evaluateTemplatesInConfigObject(config, logger);
+
+        expect(config).toEqual({
+            foo: '${globalThis["process"]["pid"]}',
+            bar: 'MyServer',
+        });
+        expect(logger.error).toHaveBeenCalledTimes(1);
     });
 
 });

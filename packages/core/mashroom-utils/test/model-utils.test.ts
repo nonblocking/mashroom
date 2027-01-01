@@ -41,4 +41,31 @@ describe('model-utils.deepAssign', () => {
         });
     });
 
+    it.each([
+        '{"__proto__": {"polluted": "yes"}, "foo": "bar"}',
+        '{"constructor": {"prototype": {"polluted": "yes"}}, "foo": "bar"}',
+        '{"n": {"__proto__": {"polluted": "yes"}, "constructor": {"prototype": {"polluted": "yes"}}}, "foo": "bar"}',
+    ])('should not pollute the prototype with %s', (json) => {
+        const mergedObj = deepAssign({}, {n: {m: 2}}, JSON.parse(json));
+
+        expect(({} as any).polluted).toBeUndefined();
+        expect(mergedObj.polluted).toBeUndefined();
+        expect(mergedObj.n.polluted).toBeUndefined();
+        expect(Object.getPrototypeOf(mergedObj)).toBe(Object.prototype);
+        expect(mergedObj).toEqual({
+            n: {
+                m: 2,
+            },
+            foo: 'bar',
+        });
+    });
+
+    it('should not merge into inherited properties', () => {
+        const mergedObj = deepAssign({}, {toString: {foo: 'bar'}});
+
+        expect(Object.hasOwn(mergedObj, 'toString')).toBeTruthy();
+        expect(mergedObj.toString).toEqual({foo: 'bar'});
+        expect((Object.prototype.toString as any).foo).toBeUndefined();
+    });
+
 });

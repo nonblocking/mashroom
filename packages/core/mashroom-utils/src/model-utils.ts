@@ -27,12 +27,15 @@ export const deepAssign = (targetObj: any, ...sourceObjs: any[]): any => {
     return targetObj;
 };
 
+// Prevent prototype pollution, because the source objects can originate from untrusted sources (e.g. remote plugin definitions)
+const IGNORED_KEYS = ['__proto__', 'constructor', 'prototype'];
+
 const mergeObjects = <T extends object>(targetObj: T, sourceObj: T): void => {
     if (isObject(targetObj) && isObject(sourceObj)) {
         for (const key in sourceObj) {
-            if (Object.prototype.hasOwnProperty.call(sourceObj, key)) {
+            if (Object.hasOwn(sourceObj, key) && !IGNORED_KEYS.includes(key)) {
                 if (isObject(sourceObj[key])) {
-                    if (!targetObj[key]) {
+                    if (!Object.hasOwn(targetObj, key) || !targetObj[key]) {
                         Object.assign(targetObj, {[key]: {}});
                     }
                     deepAssign(targetObj[key], sourceObj[key]);

@@ -3,6 +3,11 @@
 
 ## [unreleased]
 
+ * Security: Fixed a possible remote code execution via template strings in the config of remote plugin packages.
+   **BREAKING CHANGE**: Only *${env.NAME}* is supported in the server and plugin configuration now, other expressions such as *${env.NAME || 'default'}*
+   are no longer evaluated (an error is logged and the value stays as it is)
+ * Security: Fixed a possible prototype pollution via the config of remote plugin packages.
+   The keys *\_\_proto\_\_*, *constructor* and *prototype* are now ignored in the server and plugin configuration
  * Security: The client IP address is no longer taken from arbitrary HTTP headers such as *X-Client-IP*, which allowed it to bypass IP based ACL rules.
    Now only the *X-Forwarded-For* header is considered, according to the *trustProxy* server config property.
    If the server is directly accessible (without reverse proxy) set *trustProxy* to *false*, because the default is *1*

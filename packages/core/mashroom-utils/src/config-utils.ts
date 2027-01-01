@@ -3,45 +3,26 @@ type Logger = {
     error(message: string, ...args: any[]): void;
 }
 
-const TEMPLATE_CODE_REGEX = /\${(.+?)}/g;
-const TEMPLATE_CODE_ACCESSED_OBJECTS = /(?:^|\W)(\w+?)\./g;
+const ENV_TEMPLATE_REGEX = /\${env\.([A-Za-z_][A-Za-z0-9_]*)}/g;
 export const INVALID_PLUGIN_NAME_CHARACTERS = /[/?]/;
 
 const isTemplate = (templateStr: string) => templateStr.indexOf('${') !== -1;
 
-const isSafeTemplate = (templateStr: string, context: any) => {
-    const objectsAllowedToAccess = Object.keys(context);
-    let matchCode = TEMPLATE_CODE_REGEX.exec(templateStr);
-    while (matchCode) {
-        const code = matchCode[1];
-        let matchAccessedObject = TEMPLATE_CODE_ACCESSED_OBJECTS.exec(code);
-        while (matchAccessedObject) {
-            const accessedObject = matchAccessedObject[1];
-            if (objectsAllowedToAccess.indexOf(accessedObject) === -1) {
-                return false;
-            }
-            matchAccessedObject = TEMPLATE_CODE_ACCESSED_OBJECTS.exec(code);
-        }
-        matchCode = TEMPLATE_CODE_REGEX.exec(templateStr);
-    }
-
-    return true;
-};
-
+/**
+ * Replaces ${env.NAME} by the value of the property NAME in context.env.
+ * Other expressions are not supported, because templates can originate from untrusted sources (e.g. remote plugin definitions).
+ * NOTE: Never evaluate templates as code, it's not possible to reliably detect malicious expressions.
+ */
 export const safeEvaluateStringTemplate = (templateStr: string, context: any): string => {
     if (!isTemplate(templateStr)) {
         return templateStr;
     }
-    if (!isSafeTemplate(templateStr, context)) {
-        throw new Error(`Template tries to access global objects: ${templateStr}`);
+    if (isTemplate(templateStr.replace(ENV_TEMPLATE_REGEX, ''))) {
+        throw new Error(`Template contains unsupported expressions, only \${env.NAME} is allowed: ${templateStr}`);
     }
 
-    const args = Object.keys(context);
-    const values = args.map((arg) => context[arg]);
-
-    const template = new Function(...args, `return \`${templateStr}\`;`);
-
-    return template.apply({}, values);
+    const env = context.env ?? {};
+    return templateStr.replace(ENV_TEMPLATE_REGEX, (_, name) => String(Object.hasOwn(env, name) ? env[name] : undefined));
 };
 
 export const evaluateTemplatesInConfigObject = (config: any, logger: Logger): void => {
