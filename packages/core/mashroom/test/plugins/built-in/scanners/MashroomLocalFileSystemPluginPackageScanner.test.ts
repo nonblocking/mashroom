@@ -197,5 +197,54 @@ describe('MashroomLocalFileSystemPluginPackageScanner', () => {
         expect(foundURLs[0].pathname.endsWith('test-data/plugins1/test2')).toBeTruthy();
     });
 
-});
+    describe('multiple package folders', () => {
 
+        const setup = async () => {
+            const folder = resolve(__dirname, '../../../../test-data/plugins-prefix');
+            const folderProd = resolve(__dirname, '../../../../test-data/plugins-prefix-prod');
+            [resolve(folder, 'test1'), resolve(folder, 'test2'), resolve(folderProd, 'test3')].forEach((path) => emptyDirSync(path));
+            const config = {...defaultConfig, pluginPackageFolders: [{path: folder}, {path: folderProd}]};
+            const updated: Array<string> = [];
+            const removed: Array<string> = [];
+            const scanner = new MashroomLocalFileSystemPluginPackageScanner(config, loggingUtils.dummyLoggerFactory);
+            scanner.setCallback({
+                addOrUpdatePackageUrl: (url: URL) => updated.push(url.pathname.split('/test-data/')[1]),
+                removePackageUrl: (url: URL) => removed.push(url.pathname.split('/test-data/')[1]),
+            });
+            await scanner.start();
+            updated.length = 0;
+            return {scanner, folder, folderProd, updated, removed};
+        };
+
+        it('assigns changes to the correct folder if the paths have the same prefix', async () => {
+            const {scanner, folder, folderProd, updated, removed} = await setup();
+
+            // @ts-ignore
+            scanner._processWatchEvent('change', resolve(folderProd, 'test3', 'foo.json'));
+            // @ts-ignore
+            scanner._processWatchEvent('change', resolve(folder, 'test1', 'foo.json'));
+
+            expect(updated).toEqual(['plugins-prefix-prod/test3', 'plugins-prefix/test1']);
+            expect(removed).toEqual([]);
+        });
+
+        it('removes only the deleted package if there are multiple events', async () => {
+            const {scanner, folder, removed} = await setup();
+            // @ts-ignore
+            const getPaths = () => [...scanner._pluginPackagePaths];
+            const deletedPath = resolve(folder, 'test1');
+            const remainingPaths = getPaths().filter((path) => path !== deletedPath);
+            expect(remainingPaths.length).toBe(2);
+
+            removeSync(deletedPath);
+            // @ts-ignore
+            scanner._processWatchEvent('unlink', resolve(deletedPath, 'package.json'));
+            // @ts-ignore
+            scanner._processWatchEvent('unlinkDir', deletedPath);
+
+            expect(removed).toEqual(['plugins-prefix/test1']);
+            expect(getPaths()).toEqual(remainingPaths);
+        });
+    });
+
+});

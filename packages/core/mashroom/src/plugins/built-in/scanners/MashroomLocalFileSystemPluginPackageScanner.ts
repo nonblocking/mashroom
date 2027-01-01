@@ -1,10 +1,11 @@
 
-import {resolve, sep} from 'path';
+import {relative, resolve, sep} from 'path';
 import {pathToFileURL} from 'url';
 import {existsSync} from 'fs';
 import {readdir} from 'fs/promises';
 import chokidar from 'chokidar';
 import anymatch from 'anymatch';
+import {isWithinFolder} from '../../../utils/path-utils';
 import type {
     MashroomLogger,
     MashroomLoggerFactory,
@@ -151,8 +152,11 @@ export default class MashroomLocalFileSystemPluginPackageScanner implements Mash
             }
             case 'removed': {
                 const packageIndex = this._pluginPackagePaths.indexOf(pluginPackagePath);
-                this._pluginPackagePaths.splice(packageIndex, 1);
-                this._fireEvent(eventName, pluginPackagePath);
+                // The removal of a package folder can lead to multiple events
+                if (packageIndex !== -1) {
+                    this._pluginPackagePaths.splice(packageIndex, 1);
+                    this._fireEvent(eventName, pluginPackagePath);
+                }
                 break;
             }
             case 'updated': {
@@ -189,9 +193,9 @@ export default class MashroomLocalFileSystemPluginPackageScanner implements Mash
             return;
         }
 
-        const rootFolder = this._pluginPackageFolders.find((f) => changePath.startsWith(f.path));
+        const rootFolder = this._pluginPackageFolders.find((f) => isWithinFolder(f.path, changePath));
         if (rootFolder) {
-            const pathWithinRootFolder = changePath.substring(rootFolder.path.length + 1);
+            const pathWithinRootFolder = relative(rootFolder.path, changePath);
             if (existsSync(resolve(rootFolder.path, 'package.json'))) {
                 // This package folder contains a single package
                 this._processChange(rootFolder.path, changePath);

@@ -2,6 +2,7 @@ import {fileURLToPath} from 'url';
 import {EventEmitter} from 'events';
 import {readonlyUtils} from '@mashroom/mashroom-utils';
 import {createPluginConfig} from '../utils/plugin-utils';
+import {isWithinFolder} from '../utils/path-utils';
 import {removePackageModulesFromNodeCache} from '../utils/reload-utils';
 import DefinitionBuilderError from '../errors/DefinitionBuilderError';
 import fixAndValidatePluginPackageDefinition from './validation/fixAndValidatePluginPackageDefinition';
@@ -794,7 +795,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         }
         const packagePath = fileURLToPath(packageUrl);
         return this._pluginContextHolder.getPluginContext().serverConfig
-            .pluginPackageFolders.some((ppf) => packagePath.indexOf(ppf.path) === 0 && !!ppf.devMode);
+            .pluginPackageFolders.some((ppf) => isWithinFolder(ppf.path, packagePath) && !!ppf.devMode);
     }
 
     private async _checkPluginPackagesNoDefinitionBuilderFound() {

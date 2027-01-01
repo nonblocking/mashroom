@@ -1569,4 +1569,32 @@ describe('MashroomPluginManager', () => {
             expect(calls.filter((c) => c.includes('unload')).sort()).toEqual(['L1: unload A 1', 'L1: unload B 1']);
         });
     });
+
+    it.each([
+        ['a package within the folder', '/x/plugins', '/x/plugins/p', true],
+        ['a folder with a trailing slash', '/x/plugins/', '/x/plugins/p', true],
+        ['a folder that is a package itself', '/x/plugins', '/x/plugins', true],
+        ['a package folder starting with two dots', '/x/plugins', '/x/plugins/..p', true],
+        ['another folder with the same prefix', '/x/plugins', '/x/plugins-prod/p', false],
+        ['the parent folder', '/x/plugins', '/x', false],
+    ])('determines the dev mode correctly for %s', async (_, devModeFolder, packagePath, expectBuild) => {
+        const contextHolder: any = {
+            getPluginContext: () => ({
+                serverConfig: {
+                    ignorePlugins: [],
+                    pluginPackageFolders: [{path: devModeFolder, devMode: true}, {path: '/x/plugins-prod'}],
+                },
+            }),
+        };
+        const pluginManager = new MashroomPluginManager(contextHolder, loggingUtils.dummyLoggerFactory, new BuilderMock());
+        pluginManager.registerPluginLoader('web-app', mockPluginLoader);
+        pluginManager.registerPluginDefinitionBuilder(0, testPackageJsonDefinitionBuilder1);
+        pluginManager.registerPluginScanner(mockScanner);
+
+        scannerCallback!.addOrUpdatePackageUrl(pathToFileURL(packagePath));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+
+        expect(builderAddToBuildQueueMock).toHaveBeenCalledTimes(expectBuild ? 1 : 0);
+        expect(pluginManager.pluginPackages[0].status).toBe(expectBuild ? 'building' : 'ready');
+    });
 });

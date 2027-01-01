@@ -3,6 +3,8 @@
 
 ## [unreleased]
 
+ * Core: Fixed changes in plugin package folders being ignored if the path starts with the path of another plugin package folder (e.g. *plugins-prod* and *plugins*)
+ * Core: Fixed the dev mode being applied to plugin package folders that just start with the same path (e.g. *plugins-prod* if *plugins* is in dev mode)
  * Core: Plugins of remote packages that failed to load are now retried with the next update, even if the package version didn't change
  * Core: Plugins are now always unloaded by the loader that loaded them, even if the loader has been replaced or removed in the meantime
  * Core: Plugins that are currently loading when their *plugin-loader* gets replaced are now reloaded with the new one
