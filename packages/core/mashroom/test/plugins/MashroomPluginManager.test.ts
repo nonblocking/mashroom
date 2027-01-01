@@ -1117,7 +1117,8 @@ describe('MashroomPluginManager', () => {
 
         await pluginManager.stop();
 
-        expect(attempt).toBe(3);
+        // Initial attempt + 3 retries
+        expect(attempt).toBe(4);
 
         expect(pluginManager.potentialPluginPackages.length).toBe(1);
         expect(pluginManager.potentialPluginPackages[0].status).toBe('processed');
@@ -1367,6 +1368,205 @@ describe('MashroomPluginManager', () => {
 
             expect(calls).toEqual(['load A 1', 'loaded A 1']);
             expect(pluginManager.potentialPluginPackages[0].definitionBuilderName).toBe('Late Builder');
+        });
+    });
+
+    describe('failed remote plugins', () => {
+
+        const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+        const url = new URL('http://remote/');
+
+        const setup = (getPlugins: () => Array<any>) => {
+            const pluginManager = new MashroomPluginManager(mockPluginContextHolder, loggingUtils.dummyLoggerFactory, null);
+            pluginManager.registerPluginLoader('web-app', mockPluginLoader);
+            pluginManager.registerPluginDefinitionBuilder(0, {
+                name: 'Test',
+                buildDefinition: async (packageUrl: URL) => [{packageUrl, definition: {plugins: getPlugins()}, meta: {name: 'remote', version: '1.0.0'} as any}],
+            });
+            pluginManager.registerPluginScanner(mockScanner);
+            return pluginManager;
+        };
+        const states = (pluginManager: MashroomPluginManager) => pluginManager.plugins.map(({name, status}) => [name, status]).sort();
+        const loadedNames = () => mockPluginLoad.mock.calls.map(([{name}]) => name);
+
+        it('retries only failed plugins if the version did not change', async () => {
+            const pluginManager = setup(() => [
+                {name: 'Healthy', type: 'web-app'},
+                {name: 'Failing', type: 'web-app'},
+                {name: 'No Loader', type: 'unknown'},
+                {name: 'Waiting', type: 'web-app', requires: ['Not existing']},
+            ]);
+            mockPluginLoad.mockImplementation(async ({name}) => {
+                if (name === 'Failing') {
+                    throw new Error('temporary');
+                }
+            });
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+            expect(states(pluginManager)).toEqual([['Failing', 'error'], ['Healthy', 'loaded'], ['No Loader', 'error'], ['Waiting', 'error']]);
+
+            // Still failing
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+            expect(loadedNames()).toEqual(['Healthy', 'Failing', 'Failing']);
+
+            mockPluginLoad.mockImplementation(async () => { /* works now */ });
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+
+            expect(states(pluginManager)).toEqual([['Failing', 'loaded'], ['Healthy', 'loaded'], ['No Loader', 'error'], ['Waiting', 'error']]);
+            expect(loadedNames()).toEqual(['Healthy', 'Failing', 'Failing', 'Failing']);
+            expect(mockPluginUnload).toHaveBeenCalledTimes(0);
+            expect(pluginManager.pluginPackages.length).toBe(1);
+            expect(pluginManager.potentialPluginPackages[0].status).toBe('processed');
+        });
+
+        it('processes the package again if the validation failed, even if the version did not change', async () => {
+            let plugins: Array<any> = [{name: 'A'}];
+            const pluginManager = setup(() => plugins);
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+            expect(pluginManager.pluginPackages[0].errorMessage).toBe('Plugin \'A\' has no type property!');
+
+            plugins = [{name: 'A', type: 'web-app'}];
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+
+            expect(pluginManager.pluginPackages.map(({status}) => status)).toEqual(['ready']);
+            expect(states(pluginManager)).toEqual([['A', 'loaded']]);
+        });
+    });
+
+    describe('plugin loader replacement', () => {
+
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        const url = pathToFileURL('/test/a');
+
+        // All loaders record their calls in the same list, load() and unload() take some time
+        const setup = (pluginNames: Array<string> = ['A']) => {
+            const calls: Array<string> = [];
+            const names = {current: pluginNames};
+            let version = 0;
+            const createLoader = (loaderName: string): any => ({
+                name: loaderName,
+                generateMinimumConfig: () => ({}),
+                load: async ({name, pluginPackage}: any) => {
+                    calls.push(`${loaderName}: load ${name} ${pluginPackage.version}`);
+                    await wait(50);
+                },
+                unload: async ({name, pluginPackage}: any) => {
+                    calls.push(`${loaderName}: unload ${name} ${pluginPackage.version}`);
+                    await wait(50);
+                },
+            });
+            const pluginManager = new MashroomPluginManager(mockPluginContextHolder, loggingUtils.dummyLoggerFactory, null);
+            pluginManager.registerPluginDefinitionBuilder(0, {
+                name: 'Test',
+                buildDefinition: async (packageUrl: URL) => [{
+                    packageUrl,
+                    definition: {plugins: names.current.map((name) => ({name, type: 'custom', bootstrap: './x.js'}))},
+                    meta: {name: 'test', version: String(++version)} as any,
+                }],
+            });
+            pluginManager.registerPluginScanner(mockScanner);
+            return {pluginManager, createLoader, calls, names};
+        };
+
+        it('unloads plugins with the loader that loaded them', async () => {
+            const {pluginManager, createLoader, calls} = setup();
+            pluginManager.registerPluginLoader('custom', createLoader('L1'));
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(100);
+
+            pluginManager.registerPluginLoader('custom', createLoader('L2'));
+            await wait(200);
+            expect(calls).toEqual(['L1: load A 1', 'L1: unload A 1', 'L2: load A 1']);
+
+            scannerCallback!.removePackageUrl(url);
+            await wait(100);
+            expect(calls.slice(3)).toEqual(['L2: unload A 1']);
+        });
+
+        it('unloads plugins even if the loader has been unregistered', async () => {
+            const {pluginManager, createLoader, calls} = setup();
+            const loader = createLoader('L1');
+            const unloaded: Array<string> = [];
+            pluginManager.on('unloaded', ({pluginName}) => unloaded.push(pluginName));
+            pluginManager.registerPluginLoader('custom', loader);
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(100);
+
+            pluginManager.unregisterPluginLoader('custom', loader);
+            scannerCallback!.removePackageUrl(url);
+            await wait(100);
+
+            expect(calls).toEqual(['L1: load A 1', 'L1: unload A 1']);
+            expect(unloaded).toEqual(['A']);
+        });
+
+        it('reloads plugins that are currently loading when the loader gets replaced', async () => {
+            const {pluginManager, createLoader, calls} = setup(['A', 'B']);
+            pluginManager.registerPluginLoader('custom', createLoader('L1'));
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(20);
+
+            // A is loading, B not yet started
+            pluginManager.registerPluginLoader('custom', createLoader('L2'));
+            await wait(400);
+
+            expect(calls).toEqual(['L1: load A 1', 'L2: load B 1', 'L1: unload A 1', 'L2: load A 1']);
+            expect(pluginManager.plugins.map(({name, status}) => [name, status]).sort()).toEqual([['A', 'loaded'], ['B', 'loaded']]);
+        });
+
+        it('ends up with the latest loader if it gets replaced multiple times', async () => {
+            const {pluginManager, createLoader, calls} = setup();
+            pluginManager.registerPluginLoader('custom', createLoader('L1'));
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(20);
+            pluginManager.registerPluginLoader('custom', createLoader('L2'));
+            pluginManager.registerPluginLoader('custom', createLoader('L3'));
+            await wait(400);
+
+            expect(calls).toEqual(['L1: load A 1', 'L1: unload A 1', 'L3: load A 1']);
+        });
+
+        it('processes package updates during the reload', async () => {
+            const {pluginManager, createLoader, calls, names} = setup(['A', 'B']);
+            pluginManager.registerPluginLoader('custom', createLoader('L1'));
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(150);
+            pluginManager.registerPluginLoader('custom', createLoader('L2'));
+            await wait(20);
+
+            // A is unloading. B doesn't exist anymore in the new version
+            names.current = ['A'];
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(600);
+
+            expect(calls[calls.length - 1]).toBe('L2: load A 2');
+            expect(pluginManager.plugins.map(({name, status, pluginPackage}) => [name, status, pluginPackage.version])).toEqual([['A', 'loaded', '2']]);
+            const count = (action: string) => calls.filter((c) => c.includes(action)).length;
+            expect(count(': load')).toBe(count(': unload') + 1);
+        });
+
+        it('does not load plugins again if the package is removed during the reload', async () => {
+            const {pluginManager, createLoader, calls} = setup(['A', 'B']);
+            pluginManager.registerPluginLoader('custom', createLoader('L1'));
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait(150);
+
+            pluginManager.registerPluginLoader('custom', createLoader('L2'));
+            await wait(20);
+            scannerCallback!.removePackageUrl(url);
+            await wait(200);
+
+            expect(pluginManager.plugins.length).toBe(0);
+            expect(calls.filter((c) => c.startsWith('L2'))).toEqual([]);
+            expect(calls.filter((c) => c.includes('unload')).sort()).toEqual(['L1: unload A 1', 'L1: unload B 1']);
         });
     });
 });

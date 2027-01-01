@@ -3,6 +3,9 @@
 
 ## [unreleased]
 
+ * Core: Plugins of remote packages that failed to load are now retried with the next update, even if the package version didn't change
+ * Core: Plugins are now always unloaded by the loader that loaded them, even if the loader has been replaced or removed in the meantime
+ * Core: Plugins that are currently loading when their *plugin-loader* gets replaced are now reloaded with the new one
  * Core: Fixed the removal of plugin packages that are currently loaded: The plugins remained active and could not be unloaded anymore
  * Core: Fixed plugins being loaded multiple times if several *plugin-package-definition-builder* plugins are registered at the same time
  * Core: Fixed the handling of multiple plugin packages with the same name (e.g. two remote packages with the same name in *package.json*):
