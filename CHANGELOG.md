@@ -3,6 +3,10 @@
 
 ## [unreleased]
 
+ * Core: Fixed the handling of multiple plugin packages with the same name (e.g. two remote packages with the same name in *package.json*):
+   The plugins of the second package were never loaded and all further updates of it ignored
+ * Core: Fixed the handling of removed or updated plugins that were still waiting for a plugin loader or a required plugin:
+   Other plugins could end up in error state or were not loaded at all, and updated plugins were loaded multiple times
  * MCP Server: Added the tools *add-portal-site* and *delete-portal-site*
  * MCP Server: Fixed the title translations in *update-portal-site*, *add-portal-page* and *update-portal-page*, they were ignored
  * OpenMicrofrontends Support: Added support for the Kubernetes service annotation *open-microfrontends.org/description-path*, it was documented but ignored

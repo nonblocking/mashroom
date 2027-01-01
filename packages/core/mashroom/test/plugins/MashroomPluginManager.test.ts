@@ -344,10 +344,12 @@ describe('MashroomPluginManager', () => {
                     // Other build
                     buildFinishedCallback({
                         pluginPackageName: 'foooo',
+                        pluginPackagePath,
                         success: false,
                     });
                     buildFinishedCallback({
                         pluginPackageName: 'test1',
+                        pluginPackagePath,
                         success: true,
                     });
                 }
@@ -424,6 +426,7 @@ describe('MashroomPluginManager', () => {
                 if (buildFinishedCallback) {
                     buildFinishedCallback({
                         pluginPackageName: 'test1',
+                        pluginPackagePath,
                         success: false,
                         errorMessage: 'build errror!',
                     });
@@ -1008,6 +1011,7 @@ describe('MashroomPluginManager', () => {
                 if (buildFinishedCallback) {
                     buildFinishedCallback({
                         pluginPackageName: 'test1',
+                        pluginPackagePath,
                         success: true,
                     });
                 }
@@ -1118,5 +1122,151 @@ describe('MashroomPluginManager', () => {
         expect(pluginManager.potentialPluginPackages.length).toBe(1);
         expect(pluginManager.potentialPluginPackages[0].status).toBe('processed');
         expect(pluginManager.potentialPluginPackages[0].updateErrors).toBeTruthy();
+    });
+
+    describe('waiting plugins and package name collisions', () => {
+
+        const wait = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        // Creates a manager where every package URL has its own definition
+        const setup = (packages: Record<string, {name: string; version?: string; devModeBuildScript?: string; plugins: Array<any>}>, builder: any = null) => {
+            const pluginManager = new MashroomPluginManager(mockPluginContextHolder, loggingUtils.dummyLoggerFactory, builder);
+            pluginManager.registerPluginLoader('web-app', mockPluginLoader);
+            pluginManager.registerPluginDefinitionBuilder(0, {
+                name: 'Test Definition Builder',
+                buildDefinition: async (packageUrl: URL) => {
+                    const {name, version = '1.0.0', plugins, devModeBuildScript} = packages[packageUrl.toString()];
+                    return [{packageUrl, definition: {devModeBuildScript, plugins}, meta: {name, version} as any}];
+                },
+            });
+            pluginManager.registerPluginScanner(mockScanner);
+            return pluginManager;
+        };
+
+        const url1 = new URL('http://host1/');
+        const url2 = new URL('http://host2/');
+
+        it('ignores removed plugins with missing requirements when another plugin gets loaded', async () => {
+            const pluginManager = setup({
+                [url1.toString()]: {name: 'p1', plugins: [{name: 'Waiting', type: 'web-app', requires: ['Not existing']}]},
+                [url2.toString()]: {name: 'p2', plugins: [{name: 'Other', type: 'web-app'}]},
+            });
+
+            scannerCallback!.addOrUpdatePackageUrl(url1);
+            await wait();
+            expect(pluginManager.plugins[0].errorMessage).toBe('Missing required plugins: Not existing');
+            scannerCallback!.removePackageUrl(url1);
+            scannerCallback!.addOrUpdatePackageUrl(url2);
+            await wait();
+
+            expect(pluginManager.plugins.map(({name, status}) => [name, status])).toEqual([['Other', 'loaded']]);
+
+            scannerCallback!.removePackageUrl(url2);
+            await wait();
+            expect(mockPluginUnload).toHaveBeenCalledTimes(1);
+        });
+
+        it('ignores removed plugins without loader when the loader gets registered', async () => {
+            const pluginManager = setup({
+                [url1.toString()]: {name: 'p1', plugins: [{name: 'Removed', type: 'late'}]},
+                [url2.toString()]: {name: 'p2', plugins: [{name: 'Remaining', type: 'late'}]},
+            });
+
+            scannerCallback!.addOrUpdatePackageUrl(url1);
+            await wait();
+            scannerCallback!.addOrUpdatePackageUrl(url2);
+            await wait();
+            scannerCallback!.removePackageUrl(url1);
+            pluginManager.registerPluginLoader('late', mockPluginLoader);
+            await wait();
+
+            expect(pluginManager.plugins.map(({name, status}) => [name, status])).toEqual([['Remaining', 'loaded']]);
+            expect(mockPluginLoad).toHaveBeenCalledTimes(1);
+        });
+
+        it('loads a waiting plugin only once if its package has been updated in the meantime', async () => {
+            const packages = {
+                [url1.toString()]: {name: 'p1', version: '1', plugins: [{name: 'Waiting', type: 'late'}]},
+            };
+            const pluginManager = setup(packages);
+
+            for (const version of ['1', '2', '3']) {
+                packages[url1.toString()].version = version;
+                scannerCallback!.addOrUpdatePackageUrl(url1);
+                await wait();
+            }
+            pluginManager.registerPluginLoader('late', mockPluginLoader);
+            await wait();
+
+            expect(pluginManager.plugins[0].status).toBe('loaded');
+            expect(pluginManager.plugins[0].pluginPackage.version).toBe('3');
+            expect(mockPluginLoad).toHaveBeenCalledTimes(1);
+            expect(mockPluginUnload).toHaveBeenCalledTimes(0);
+        });
+
+        it('handles multiple packages with the same name', async () => {
+            const packages = {
+                [url1.toString()]: {name: 'same', version: '1', plugins: [{name: 'Plugin A', type: 'web-app'}]},
+                [url2.toString()]: {name: 'same', version: '1', plugins: [{name: 'Plugin B', type: 'web-app'}]},
+            };
+            const pluginManager = setup(packages);
+
+            scannerCallback!.addOrUpdatePackageUrl(url1);
+            await wait();
+            scannerCallback!.addOrUpdatePackageUrl(url2);
+            await wait();
+
+            expect(pluginManager.potentialPluginPackages.map(({status}) => status)).toEqual(['processed', 'processed']);
+            expect(pluginManager.plugins.map(({name, status}) => [name, status])).toEqual([['Plugin A', 'loaded'], ['Plugin B', 'loaded']]);
+            expect(mockPluginLoad).toHaveBeenCalledTimes(2);
+            expect(mockPluginUnload).toHaveBeenCalledTimes(0);
+
+            // The second one must still be updatable
+            packages[url2.toString()].version = '2';
+            scannerCallback!.addOrUpdatePackageUrl(url2);
+            await wait();
+            expect(pluginManager.plugins.map((p) => p.pluginPackage.version)).toEqual(['1', '2']);
+        });
+
+        it('assigns build results to the correct package if multiple packages have the same name', async () => {
+            const path1 = resolve('/foo/a');
+            const path2 = resolve('/foo/b');
+            let buildFinishedCallback: any = null;
+            builderOnMock.mockImplementation((event, callback) => {
+                buildFinishedCallback = callback;
+            });
+            const pluginManager = setup({
+                [pathToFileURL(path1).toString()]: {name: 'same', devModeBuildScript: 'build', plugins: [{name: 'Plugin A', type: 'web-app', bootstrap: './a.js'}]},
+                [pathToFileURL(path2).toString()]: {name: 'same', devModeBuildScript: 'build', plugins: [{name: 'Plugin B', type: 'web-app', bootstrap: './b.js'}]},
+            }, new BuilderMock());
+
+            scannerCallback!.addOrUpdatePackageUrl(pathToFileURL(path1));
+            scannerCallback!.addOrUpdatePackageUrl(pathToFileURL(path2));
+            await wait();
+            expect(builderAddToBuildQueueMock).toHaveBeenCalledTimes(2);
+
+            buildFinishedCallback({pluginPackageName: 'same', pluginPackagePath: path2, success: true});
+            await wait();
+            expect(pluginManager.pluginPackages.map(({status}) => status)).toEqual(['building', 'ready']);
+            expect(pluginManager.plugins.map(({name}) => name)).toEqual(['Plugin B']);
+
+            buildFinishedCallback({pluginPackageName: 'same', pluginPackagePath: path1, success: false, errorMessage: 'failed'});
+            await wait();
+            expect(pluginManager.pluginPackages.map(({status}) => status)).toEqual(['error', 'ready']);
+            expect(pluginManager.potentialPluginPackages.map(({status}) => status)).toEqual(['processed', 'processed']);
+        });
+
+        it('does not load a package that has been removed while the definition was built', async () => {
+            const pluginManager = setup({
+                [url1.toString()]: {name: 'p1', plugins: [{name: 'Plugin A', type: 'web-app'}]},
+            });
+
+            scannerCallback!.addOrUpdatePackageUrl(url1);
+            scannerCallback!.removePackageUrl(url1);
+            await wait();
+
+            expect(pluginManager.plugins.length).toBe(0);
+            expect(mockPluginLoad).toHaveBeenCalledTimes(0);
+        });
     });
 });

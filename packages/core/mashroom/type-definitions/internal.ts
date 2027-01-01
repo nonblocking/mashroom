@@ -45,6 +45,7 @@ export interface MashroomLoggerDelegate {
 export type MashroomPluginPackageBuilderEventName = 'build-finished';
 export type MashroomPluginPackageBuilderEvent = {
     readonly pluginPackageName: string;
+    readonly pluginPackagePath: string;
     readonly success: boolean;
     readonly errorMessage?: string;
 }
@@ -62,7 +63,7 @@ export interface MashroomPluginPackageBuilder extends MashroomEventEmitter<Mashr
     /**
      * Remove from the build queue (if present)
      */
-    removeFromBuildQueue(pluginPackageName: string): void;
+    removeFromBuildQueue(pluginPackageName: string, pluginPackagePath: string): void;
 
     /**
      * Stop processing the build queue

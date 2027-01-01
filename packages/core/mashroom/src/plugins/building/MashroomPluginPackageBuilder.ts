@@ -33,6 +33,7 @@ type BuildQueueEntry = {
 
 type BuildStatus = 'running' | 'success' | 'error';
 type BuildInfo = {
+    pluginPackagePath?: string;
     buildStart: number;
     buildEnd: number | undefined | null;
     buildStatus: BuildStatus;
@@ -82,7 +83,7 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
             return;
         }
 
-        this.removeFromBuildQueue(pluginPackageName);
+        this.removeFromBuildQueue(pluginPackageName, pluginPackagePath);
 
         this._buildQueue.push({
             pluginPackageName,
@@ -94,8 +95,8 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
         this._processBuildQueue();
     }
 
-    removeFromBuildQueue(pluginPackageName: string): void {
-        const existingEntryIndex = this._buildQueue.findIndex((e) => e.pluginPackageName === pluginPackageName);
+    removeFromBuildQueue(pluginPackageName: string, pluginPackagePath: string): void {
+        const existingEntryIndex = this._buildQueue.findIndex((e) => e.pluginPackageName === pluginPackageName && e.pluginPackagePath === pluginPackagePath);
         if (existingEntryIndex > -1) {
             this._buildQueue.splice(existingEntryIndex, 1);
         }
@@ -169,16 +170,17 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
 
     private async _processQueueEntry(queueEntry: BuildQueueEntry) {
         const { pluginPackageName, pluginPackagePath } = queueEntry;
-        this.removeFromBuildQueue(pluginPackageName);
+        this.removeFromBuildQueue(pluginPackageName, pluginPackagePath);
 
         let buildInfo: BuildInfo | undefined | null = null;
 
         try {
-            buildInfo = await this._loadBuildInfo(queueEntry.pluginPackageName);
+            buildInfo = await this._loadBuildInfo(pluginPackageName, pluginPackagePath);
             const buildNecessary = await this._isBuildNecessary(pluginPackagePath, pluginPackageName, buildInfo);
 
             if (!buildInfo) {
                 buildInfo = {
+                    pluginPackagePath,
                     lastDependenciesUpdate: null,
                     buildStart: Date.now(),
                     buildEnd: null,
@@ -188,6 +190,7 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
                 // No build necessary or already built by another instance
                 this._eventEmitter.emit('build-finished', {
                     pluginPackageName: queueEntry.pluginPackageName,
+                    pluginPackagePath,
                     success: true,
                 });
                 return;
@@ -204,6 +207,7 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
             }
 
             this._logger.info(`Starting build: ${queueEntry.pluginPackageName}`);
+            buildInfo.pluginPackagePath = pluginPackagePath;
             buildInfo.buildStart = Date.now();
             buildInfo.buildStatus = 'running';
             buildInfo.buildErrorMessage = null;
@@ -224,6 +228,7 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
 
             this._eventEmitter.emit('build-finished', {
                 pluginPackageName: queueEntry.pluginPackageName,
+                pluginPackagePath,
                 success: true,
             });
 
@@ -239,6 +244,7 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
 
             this._eventEmitter.emit('build-finished', {
                 pluginPackageName: queueEntry.pluginPackageName,
+                pluginPackagePath,
                 success: false,
                 errorMessage,
             });
@@ -261,7 +267,7 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
         }
     }
 
-    private async _loadBuildInfo(pluginPackageName: string): Promise<BuildInfo | undefined | null> {
+    private async _loadBuildInfo(pluginPackageName: string, pluginPackagePath: string): Promise<BuildInfo | undefined | null> {
         const buildInfoFile = this._getBuildInfoFile(pluginPackageName);
         if (!existsSync(buildInfoFile)) {
             return null;
@@ -269,7 +275,12 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
 
         try {
             const data = await readFile(buildInfoFile, 'utf8');
-            return JSON.parse(data.toString());
+            const buildInfo: BuildInfo = JSON.parse(data.toString());
+            if (buildInfo.pluginPackagePath && buildInfo.pluginPackagePath !== pluginPackagePath) {
+                // Belongs to another package with the same name
+                return null;
+            }
+            return buildInfo;
         } catch (e) {
             this._logger.error('Unable to get current build info file. Creating new one.', e);
             return null;

@@ -118,7 +118,7 @@ describe('MashroomPluginPackageBuilderClusterSingleton', () => {
         builder.addToBuildQueue('test2', pluginPackagePath, 'build');
 
         setTimeout(() => {
-            builder.removeFromBuildQueue('test2');
+            builder.removeFromBuildQueue('test2', pluginPackagePath);
             // @ts-ignore
             expect(builder._buildQueue.length).toBe(0);
             builder.stopProcessing();
@@ -149,6 +149,38 @@ describe('MashroomPluginPackageBuilderClusterSingleton', () => {
 
             builder.addToBuildQueue('test3', pluginPackagePath, 'build');
         })();
+    });
+
+    it('builds all packages if multiple packages have the same name', async () => {
+        const builder = new MashroomPluginPackageBuilder(({name: '', tmpFolder: getTmpFolder()} as any), loggingUtils.dummyLoggerFactory);
+        const paths = ['same-name1', 'same-name2'].map((folder) => resolve(__dirname, '../../../test-data/building1', folder));
+        const builtPaths: Array<string> = [];
+        // @ts-ignore
+        builder._build = async ({pluginPackagePath}) => {
+            builtPaths.push(pluginPackagePath);
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        };
+
+        const finishedPaths: Array<string> = [];
+        const allFinished = new Promise<void>((resolve) => {
+            builder.on('build-finished', ({success, pluginPackagePath}) => {
+                expect(success).toBeTruthy();
+                finishedPaths.push(pluginPackagePath);
+                if (finishedPaths.length === 2) {
+                    resolve();
+                }
+            });
+        });
+
+        builder.addToBuildQueue('same', paths[0], 'build');
+        // Add the second one while the first one is running
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        builder.addToBuildQueue('same', paths[1], 'build');
+        await allFinished;
+        builder.stopProcessing();
+
+        expect(builtPaths.sort()).toEqual(paths);
+        expect(finishedPaths.sort()).toEqual(paths);
     });
 
 });

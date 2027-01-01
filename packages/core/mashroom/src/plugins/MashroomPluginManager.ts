@@ -355,7 +355,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
                 continue;
             }
 
-            await this._buildPackage(pluginPackage);
+            await this._buildPackage(potentialPackage, pluginPackage);
         }
 
         this._isPotentialPackageProcessed(potentialPackage);
@@ -397,27 +397,27 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         return null;
     }
 
-    private async _buildPackage(pluginPackage: MashroomPluginPackageImpl) {
+    private async _buildPackage(potentialPackage: InternalPotentialPackage, pluginPackage: MashroomPluginPackageImpl) {
         if (this._builder && pluginPackage.devModeBuildScript && this._isPackageInDevMode(pluginPackage.pluginPackageUrl)) {
             const pluginPackagePath = fileURLToPath(pluginPackage.pluginPackageUrl);
             pluginPackage.setStatus('building');
             pluginPackage.setErrorMessage(null);
             this._builder.addToBuildQueue(pluginPackage.name, pluginPackagePath, pluginPackage.devModeBuildScript);
         } else {
-           await this._onBuildPackageFinished({
-               pluginPackageName: pluginPackage.name,
-               success: true,
-           });
+            await this._loadPackagePlugins(potentialPackage, pluginPackage);
         }
     }
 
     private async _onBuildPackageFinished(event: MashroomPluginPackageBuilderEvent) {
-        const potentialPackage = this._potentialPackages.find((pp) => pp.pluginPackages?.find(({name}) => name === event.pluginPackageName));
-        if (!potentialPackage) {
-            this._logger.warn(`Plugin package build finished for unknown package: ${event.pluginPackageName}`);
+        // The name is not necessarily unique, so the path needs to match as well
+        const isBuiltPackage = ({name, pluginPackagePath}: MashroomPluginPackageImpl) =>
+            name === event.pluginPackageName && pluginPackagePath === event.pluginPackagePath;
+        const potentialPackage = this._potentialPackages.find((pp) => pp.pluginPackages?.some(isBuiltPackage));
+        const pluginPackage = potentialPackage?.pluginPackages?.find(isBuiltPackage);
+        if (!potentialPackage || !pluginPackage) {
+            this._logger.warn(`Plugin package build finished for unknown package: ${event.pluginPackageName} (${event.pluginPackagePath})`);
             return;
         }
-        const pluginPackage = potentialPackage.pluginPackages!.find(({name}) => name === event.pluginPackageName) as MashroomPluginPackageImpl;
         if (!event.success) {
             this._logger.error(`Plugin package build failed: ${event.pluginPackageName}. Error: ${event.errorMessage}`);
             pluginPackage.setStatus('error');
@@ -427,6 +427,15 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         }
 
         this._logger.debug(`Plugin package build finished: ${event.pluginPackageName}`);
+        await this._loadPackagePlugins(potentialPackage, pluginPackage);
+    }
+
+    private async _loadPackagePlugins(potentialPackage: InternalPotentialPackage, pluginPackage: MashroomPluginPackageImpl) {
+        if (this._potentialPackages.indexOf(potentialPackage) === -1) {
+            this._logger.debug(`Not loading plugins of package ${pluginPackage.name} because it has been removed in the meantime`);
+            return;
+        }
+
         pluginPackage.setStatus('ready');
         pluginPackage.setErrorMessage(null);
 
@@ -534,6 +543,8 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
     private async _unloadPlugin(potentialPackage: InternalPotentialPackage, plugin: MashroomPlugin) {
         this._logger.debug(`Removing plugin: ${plugin.name}, type: ${plugin.type}`);
         potentialPackage.plugins = potentialPackage.plugins!.filter((p) => p.name !== plugin.name);
+        this._removeFromPluginsNoLoader(plugin);
+        this._removeFromPluginsMissingRequirements(plugin);
 
         if (plugin.status !== 'loaded') {
             return;
@@ -591,8 +602,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
             }
             this._removeFromPluginsNoLoader(unloadedPlugin);
 
-            const [potentialPackage, pluginImpl] = this._findPlugin(unloadedPlugin.name)!;
-            await this._loadPlugin(potentialPackage, pluginImpl);
+            await this._retryLoadPlugin(unloadedPlugin);
         }
     }
 
@@ -607,8 +617,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
             this._removeFromPluginsMissingRequirements(unloadedPlugin);
 
             this._logger.info(`Retry to load plugin with missing requirements: ${unloadedPlugin.name}`);
-            const [potentialPackage, pluginImpl] = this._findPlugin(unloadedPlugin.name)!;
-            await this._loadPlugin(potentialPackage, pluginImpl);
+            await this._retryLoadPlugin(unloadedPlugin);
         }
 
         // When we were able to load plugins with missing requirements,
@@ -616,6 +625,16 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         if (unloadedPlugins.length > this._pluginsMissingRequirements.length) {
             await this._checkPluginsMissingRequirements();
         }
+    }
+
+    private async _retryLoadPlugin(plugin: MashroomPlugin) {
+        const existing = this._findPlugin(plugin.name);
+        if (!existing || existing[1] !== plugin) {
+            this._logger.debug(`Not retrying to load plugin ${plugin.name} because it has been removed or replaced in the meantime`);
+            return;
+        }
+        const [potentialPackage, pluginImpl] = existing;
+        await this._loadPlugin(potentialPackage, pluginImpl);
     }
 
     private _removeFromPluginsNoLoader(plugin: MashroomPlugin) {
