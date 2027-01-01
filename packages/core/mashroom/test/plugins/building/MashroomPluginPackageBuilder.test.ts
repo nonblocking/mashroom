@@ -3,7 +3,7 @@ jest.setTimeout(60000);
 
 import {resolve} from 'path';
 import {existsSync} from 'fs';
-import {emptyDirSync, readJsonSync, writeJsonSync} from 'fs-extra';
+import {emptyDirSync, readJsonSync, removeSync, writeJsonSync} from 'fs-extra';
 import {loggingUtils} from '@mashroom/mashroom-utils';
 import MashroomPluginPackageBuilder from '../../../src/plugins/building/MashroomPluginPackageBuilder';
 
@@ -181,6 +181,100 @@ describe('MashroomPluginPackageBuilderClusterSingleton', () => {
 
         expect(builtPaths.sort()).toEqual(paths);
         expect(finishedPaths.sort()).toEqual(paths);
+    });
+
+    describe('postponed builds', () => {
+
+        const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        const RETRY_AFTER_MS = 200;
+
+        // The build info says that the package is currently built by another instance
+        const setup = async () => {
+            const pluginPackagePath = resolve(__dirname, '../../../test-data/building1/test-package-postponed');
+            emptyDirSync(pluginPackagePath);
+            const builder = new MashroomPluginPackageBuilder(({name: '', tmpFolder: getTmpFolder()} as any), loggingUtils.dummyLoggerFactory, RETRY_AFTER_MS);
+            const buildInfoFile = resolve(__dirname, '../../../test-data/building1/tmp/build-data/postponed.build.json');
+            writeJsonSync(buildInfoFile, {buildStatus: 'running'});
+            const build = jest.fn(async () => { /* nothing to do */ });
+            // @ts-ignore
+            builder._build = build;
+            const events: Array<any> = [];
+            builder.on('build-finished', (event) => events.push(event));
+
+            builder.addToBuildQueue('postponed', pluginPackagePath, 'build');
+            await wait(RETRY_AFTER_MS / 2);
+            expect(events).toEqual([]);
+
+            return {builder, buildInfoFile, build, events, successEvent: {pluginPackageName: 'postponed', pluginPackagePath, success: true}};
+        };
+
+        it('finishes without a build if the other instance is done', async () => {
+            const {builder, buildInfoFile, build, events, successEvent} = await setup();
+            writeJsonSync(buildInfoFile, {buildStatus: 'success', buildEnd: Date.now()});
+            await wait(RETRY_AFTER_MS * 2);
+
+            expect(events).toEqual([successEvent]);
+            expect(build).toHaveBeenCalledTimes(0);
+            builder.stopProcessing();
+        });
+
+        it('starts a new build if the other instance did not finish', async () => {
+            const {builder, build, events, successEvent} = await setup();
+            await wait(RETRY_AFTER_MS * 2);
+
+            expect(events).toEqual([successEvent]);
+            expect(build).toHaveBeenCalledTimes(1);
+            builder.stopProcessing();
+        });
+
+        it('does not start a build if the processing has been stopped', async () => {
+            const {builder, build, events} = await setup();
+            builder.stopProcessing();
+            await wait(RETRY_AFTER_MS * 2);
+
+            expect(events).toEqual([]);
+            expect(build).toHaveBeenCalledTimes(0);
+        });
+    });
+
+    describe('build info cannot be written', () => {
+
+        const buildDataFolder = resolve(__dirname, '../../../test-data/building1/tmp/build-data');
+        // A folder with the name of the build info file
+        const blockFile = () => emptyDirSync(resolve(buildDataFolder, 'not-writable.build.json'));
+        // A file with the name of the build data folder
+        const blockFolder = () => {
+            removeSync(buildDataFolder);
+            writeJsonSync(buildDataFolder, {});
+        };
+
+        it.each([
+            ['file not writable, build succeeds', blockFile, true],
+            ['file not writable, build fails', blockFile, false],
+            ['folder not writable, build succeeds', blockFolder, true],
+            ['folder not writable, build fails', blockFolder, false],
+        ])('still reports the build result: %s', async (_, block, success) => {
+            const pluginPackagePath = resolve(__dirname, '../../../test-data/building1/test-package-not-writable');
+            emptyDirSync(pluginPackagePath);
+            const builder = new MashroomPluginPackageBuilder(({name: '', tmpFolder: getTmpFolder()} as any), loggingUtils.dummyLoggerFactory);
+            block();
+            // @ts-ignore
+            builder._build = async () => {
+                if (!success) {
+                    throw new Error('build failed');
+                }
+            };
+            const events: Array<any> = [];
+            builder.on('build-finished', (event) => events.push(event));
+
+            builder.addToBuildQueue('not-writable', pluginPackagePath, 'build');
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            builder.stopProcessing();
+
+            expect(events.length).toBe(1);
+            expect(events[0].success).toBe(success);
+            expect(events[0].errorMessage).toBe(success ? undefined : 'Error: build failed');
+        });
     });
 
 });

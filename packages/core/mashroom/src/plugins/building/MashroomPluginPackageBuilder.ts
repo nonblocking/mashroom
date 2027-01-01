@@ -61,7 +61,8 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
     private readonly _eventEmitter: EventEmitter;
     private _processingAllowed: boolean;
 
-    constructor(config: MashroomServerConfig, loggerFactory: MashroomLoggerFactory) {
+    constructor(config: MashroomServerConfig, loggerFactory: MashroomLoggerFactory,
+                private _retryRunningBuildAfterMs = RETRY_RUNNING_BUILD_AFTER_MS) {
         this._buildDataFolder = resolve(config.tmpFolder, config.name, 'build-data');
         this._logger = loggerFactory('mashroom.plugins.build');
         this._npmUtils = new NpmUtils(loggerFactory, config.devModeNpmExecutionTimeoutSec || undefined);
@@ -112,6 +113,18 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
 
     removeListener(eventName: MashroomPluginPackageBuilderEventName, listener: (event: MashroomPluginPackageBuilderEvent) => void): void {
         this._eventEmitter.removeListener(eventName, listener);
+    }
+
+    private _requeue(queueEntry: BuildQueueEntry) {
+        if (!this._processingAllowed) {
+            return;
+        }
+        const newerEntryExists = this._buildQueue.some((e) =>
+            e.pluginPackageName === queueEntry.pluginPackageName && e.pluginPackagePath === queueEntry.pluginPackagePath);
+        if (!newerEntryExists) {
+            this._buildQueue.push(queueEntry);
+        }
+        this._processBuildQueue();
     }
 
     private async _processBuildQueue() {
@@ -195,14 +208,12 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
                 });
                 return;
             } else if (buildInfo.buildStatus === 'running') {
-                if (this._getBuildInfoLastUpdateTst(queueEntry.pluginPackageName) > Date.now() - RETRY_RUNNING_BUILD_AFTER_MS) {
+                if (this._getBuildInfoLastUpdateTst(queueEntry.pluginPackageName) > Date.now() - this._retryRunningBuildAfterMs) {
                     this._logger.debug(`The package ${queueEntry.pluginPackageName} is already built. Checking again later.`);
-                    setTimeout(() => {
-                        this._buildQueue.push(queueEntry);
-                    }, RETRY_RUNNING_BUILD_AFTER_MS);
+                    setTimeout(() => this._requeue(queueEntry), this._retryRunningBuildAfterMs);
                     return;
                 } else {
-                    this._logger.debug(`Build of ${queueEntry.pluginPackageName} is in running state since more than ${RETRY_RUNNING_BUILD_AFTER_MS / 1000} sec. Starting new build.`);
+                    this._logger.debug(`Build of ${queueEntry.pluginPackageName} is in running state since more than ${this._retryRunningBuildAfterMs / 1000} sec. Starting new build.`);
                 }
             }
 
@@ -289,10 +300,10 @@ export default class MashroomPluginPackageBuilder implements MashroomPluginPacka
 
     async _updateBuildInfo(pluginPackageName: string, buildInfo: BuildInfo) {
         const buildInfoFile = this._getBuildInfoFile(pluginPackageName);
-        ensureDirSync(resolve(buildInfoFile, '..'));
 
         try {
-            return writeFile(buildInfoFile, JSON.stringify(buildInfo), 'utf8');
+            ensureDirSync(resolve(buildInfoFile, '..'));
+            await writeFile(buildInfoFile, JSON.stringify(buildInfo), 'utf8');
         } catch (e) {
             this._logger.error(`Error updating build info file for plugin package: ${pluginPackageName}`, e);
             // Something is wrong, remove the build file

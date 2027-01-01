@@ -256,7 +256,13 @@ const testPackageJsonDefinitionBuilder5 = {
             meta: testPackageJson4 as any,
         }, {
             packageUrl: new URL('http://foo.bar/2'),
-            definition: testPackageJson5.mashroom as any,
+            definition: {
+                plugins: [{
+                    name: 'Plugin 9',
+                    type: 'web-app2',
+                    bootstrap: './dist/mashroom-bootstrap.js',
+                }],
+            },
             meta: testPackageJson5 as any,
         }];
     }
@@ -927,6 +933,22 @@ describe('MashroomPluginManager', () => {
         expect(pluginManager.pluginPackages[0].status).toBe('ready');
         expect(pluginManager.pluginPackages[1].pluginPackageUrl.toString()).toBe('http://foo.bar/2');
         expect(pluginManager.pluginPackages[1].status).toBe('ready');
+
+        const getPlugins = () => pluginManager.plugins.map(({name, status, pluginPackage}) => [name, status, pluginPackage.name]);
+        expect(getPlugins()).toEqual([['Plugin 8', 'loaded', 'test4'], ['Plugin 9', 'error', 'test5']]);
+        expect(pluginManager.plugins[1].errorMessage).toBe('No loader found for type: web-app2');
+
+        // Add the missing loader
+        pluginManager.registerPluginLoader('web-app2', mockPluginLoader);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        // Update, no version change
+        scannerCallback!.addOrUpdatePackageUrl(pluginPackageUrl);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(getPlugins()).toEqual([['Plugin 8', 'loaded', 'test4'], ['Plugin 9', 'loaded', 'test5']]);
+        expect(mockPluginLoad).toHaveBeenCalledTimes(2);
+        expect(mockPluginUnload).toHaveBeenCalledTimes(0);
     });
 
     it('reloads plugins for remote packages only if the version changes', async () => {
@@ -1596,5 +1618,237 @@ describe('MashroomPluginManager', () => {
 
         expect(builderAddToBuildQueueMock).toHaveBeenCalledTimes(expectBuild ? 1 : 0);
         expect(pluginManager.pluginPackages[0].status).toBe(expectBuild ? 'building' : 'ready');
+    });
+
+    describe('error reporting', () => {
+
+        const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+        const url = pathToFileURL('/test/a');
+
+        const setup = (buildDefinition: any) => {
+            const pluginManager = new MashroomPluginManager(mockPluginContextHolder, loggingUtils.dummyLoggerFactory, null);
+            pluginManager.registerPluginLoader('web-app', mockPluginLoader);
+            pluginManager.registerPluginDefinitionBuilder(0, {name: 'Test', buildDefinition});
+            pluginManager.registerPluginScanner(mockScanner);
+            return pluginManager;
+        };
+        const plugins = [{name: 'A', type: 'web-app', bootstrap: './a.js'}];
+
+        it('ignores errors in event listeners', async () => {
+            const pluginManager = setup(async (packageUrl: URL) => [{packageUrl, definition: {plugins}, meta: {name: 'test', version: '1'}}]);
+            const events: Array<string> = [];
+            for (const eventName of ['loaded', 'unloaded'] as const) {
+                pluginManager.on(eventName, () => { throw new Error('listener failed'); });
+                pluginManager.on(eventName, ({pluginName}) => events.push(`${eventName} ${pluginName}`));
+            }
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+            expect(pluginManager.plugins[0].status).toBe('loaded');
+            expect(pluginManager.plugins[0].errorMessage).toBeFalsy();
+
+            scannerCallback!.removePackageUrl(url);
+            await wait();
+            expect(mockPluginUnload).toHaveBeenCalledTimes(1);
+            expect(events).toEqual(['loaded A', 'unloaded A']);
+        });
+
+        it.each([
+            ['no cause', new Error('real error'), 'real error'],
+            ['cause null', Object.assign(new Error('real error'), {cause: null}), 'real error'],
+            ['a cause', Object.assign(new Error('fetch failed'), {cause: new Error('real error')}), 'real error'],
+            ['a cause with code', Object.assign(new Error('fetch failed'), {cause: {code: 'ECONNREFUSED'}}), 'ECONNREFUSED'],
+            ['a string', 'real error', 'real error'],
+            ['undefined', undefined, 'undefined'],
+        ])('reports the actual error of a definition builder: %s', async (_, error, expectedError) => {
+            const pluginManager = setup(async () => { throw error; });
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+
+            expect(pluginManager.potentialPluginPackages[0].updateErrors).toEqual([expectedError]);
+        });
+
+        it('reports an invalid package definition without plugins', async () => {
+            let valid = true;
+            const pluginManager = setup(async (packageUrl: URL) => [valid ?
+                {packageUrl, definition: {plugins}, meta: {name: 'test', version: '1'}} :
+                {packageUrl, definition: {}, meta: {name: 'test'}},
+            ]);
+
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+            expect(pluginManager.plugins.length).toBe(1);
+
+            valid = false;
+            scannerCallback!.addOrUpdatePackageUrl(url);
+            await wait();
+
+            expect(pluginManager.pluginPackages.map(({status, errorMessage}) => [status, errorMessage]))
+                .toEqual([['error', 'Invalid package definition: No version property!']]);
+            expect(pluginManager.pluginPackages[0].pluginDefinitions).toEqual([]);
+            expect(pluginManager.potentialPluginPackages[0].status).toBe('processed');
+            expect(pluginManager.plugins.length).toBe(0);
+            expect(mockPluginUnload).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('duplicate plugins and multiple packages per URL', () => {
+
+        const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+        const urlA = new URL('http://a/');
+        const urlB = new URL('http://b/');
+        const urlC = new URL('http://c/');
+
+        type TestPackage = {url?: string, name: string, version?: string, plugins: Array<string>};
+
+        // Packages by URL, can be changed by the test
+        const setup = (packages: Record<string, Array<TestPackage>>) => {
+            const warnings: Array<string> = [];
+            const loggerFactory: any = () => ({
+                ...loggingUtils.dummyLoggerFactory(),
+                debug: () => { /* ignore */ },
+                info: () => { /* ignore */ },
+                warn: (message: string) => warnings.push(message),
+                error: () => { /* ignore */ },
+            });
+            const pluginManager = new MashroomPluginManager(mockPluginContextHolder, loggerFactory, null);
+            pluginManager.registerPluginLoader('web-app', mockPluginLoader);
+            pluginManager.registerPluginDefinitionBuilder(0, {
+                name: 'Test',
+                buildDefinition: async (packageUrl: URL) => packages[packageUrl.toString()].map(({url, name, version = '1', plugins}) => ({
+                    packageUrl: url ? new URL(url) : packageUrl,
+                    definition: {plugins: plugins.map((pluginName) => ({name: pluginName, type: 'web-app'}))},
+                    meta: {name, version} as any,
+                })),
+            });
+            pluginManager.registerPluginScanner(mockScanner);
+            const update = async (...urls: Array<URL>) => {
+                for (const url of urls) {
+                    scannerCallback!.addOrUpdatePackageUrl(url);
+                    await wait();
+                }
+            };
+            const remove = async (url: URL) => {
+                scannerCallback!.removePackageUrl(url);
+                await wait();
+            };
+            // e.g. X@a:loaded
+            const states = () => pluginManager.plugins.map(({name, pluginPackage, status}) => `${name}@${pluginPackage.name}:${status}`);
+            return {pluginManager, update, remove, states, warnings};
+        };
+
+        it('lists and logs duplicates but keeps the existing plugin', async () => {
+            const {pluginManager, update, states, warnings} = setup({
+                [urlA.toString()]: [{name: 'a', plugins: ['X', 'A']}],
+                [urlB.toString()]: [{name: 'b', plugins: ['X', 'B']}],
+            });
+            await update(urlA, urlB);
+
+            // The duplicate is the last one
+            expect(states()).toEqual(['X@a:loaded', 'A@a:loaded', 'B@b:loaded', 'X@b:error']);
+            const errorMessage = 'Duplicate plugin name. A plugin with name \'X\' also exists in http://a/';
+            expect(pluginManager.plugins[3].errorMessage).toBe(errorMessage);
+            expect(warnings).toEqual([`Not loading plugin from http://b/: ${errorMessage}`]);
+            expect(pluginManager.potentialPluginPackages.map(({foundPlugins}) => foundPlugins)).toEqual([['X', 'A'], ['B']]);
+        });
+
+        it('loads the duplicate if the package of the original plugin is removed', async () => {
+            const {pluginManager, update, remove, states} = setup({
+                [urlA.toString()]: [{name: 'a', plugins: ['X']}],
+                [urlB.toString()]: [{name: 'b', plugins: ['X']}],
+                [urlC.toString()]: [{name: 'c', plugins: ['X']}],
+            });
+            await update(urlA, urlB, urlC);
+            expect(states()).toEqual(['X@a:loaded', 'X@b:error', 'X@c:error']);
+
+            await remove(urlA);
+            expect(states()).toEqual(['X@b:loaded', 'X@c:error']);
+            expect(pluginManager.plugins[0].errorMessage).toBeFalsy();
+            expect(pluginManager.plugins[1].errorMessage).toContain('also exists in http://b/');
+            expect(mockPluginLoad).toHaveBeenCalledTimes(2);
+            expect(mockPluginUnload).toHaveBeenCalledTimes(1);
+        });
+
+        it('loads the duplicate if the original plugin is removed from the definition, but not if it is just updated', async () => {
+            const packages = {
+                [urlA.toString()]: [{name: 'a', version: '1', plugins: ['X', 'A']}],
+                [urlB.toString()]: [{name: 'b', plugins: ['X']}],
+            };
+            const {update, states} = setup(packages);
+            await update(urlA, urlB);
+
+            packages[urlA.toString()] = [{name: 'a', version: '2', plugins: ['X', 'A']}];
+            await update(urlA);
+            expect(states()).toEqual(['X@a:loaded', 'A@a:loaded', 'X@b:error']);
+
+            packages[urlA.toString()] = [{name: 'a', version: '3', plugins: ['A']}];
+            await update(urlA);
+            expect(states()).toEqual(['A@a:loaded', 'X@b:loaded']);
+        });
+
+        it('discards duplicates if their package is updated or removed', async () => {
+            const packages = {
+                [urlA.toString()]: [{name: 'a', plugins: ['X']}],
+                [urlB.toString()]: [{name: 'b', version: '1', plugins: ['X', 'Y']}],
+                [urlC.toString()]: [{name: 'c', plugins: ['X']}],
+            };
+            const {update, remove, states} = setup(packages);
+            await update(urlA, urlB, urlC);
+
+            packages[urlB.toString()] = [{name: 'b', version: '2', plugins: ['Y']}];
+            await update(urlB);
+            await remove(urlC);
+            expect(states()).toEqual(['X@a:loaded', 'Y@b:loaded']);
+
+            await remove(urlA);
+            expect(states()).toEqual(['Y@b:loaded']);
+        });
+
+        it('handles duplicates in packages with the same URL', async () => {
+            const packages = {
+                [urlA.toString()]: [
+                    {url: 'http://a/1', name: 'p1', version: '1', plugins: ['X', 'Y']},
+                    {url: 'http://a/2', name: 'p2', version: '1', plugins: ['X', 'Z']},
+                ],
+            };
+            const {update, states} = setup(packages);
+            await update(urlA);
+            expect(states()).toEqual(['X@p1:loaded', 'Y@p1:loaded', 'Z@p2:loaded', 'X@p2:error']);
+
+            // The package with the duplicate doesn't change
+            packages[urlA.toString()] = [{...packages[urlA.toString()][0], version: '2', plugins: ['Y']}, packages[urlA.toString()][1]];
+            await update(urlA);
+            expect(states().sort()).toEqual(['X@p2:loaded', 'Y@p1:loaded', 'Z@p2:loaded']);
+        });
+
+        it('updates only the changed packages of a URL', async () => {
+            const packages = {
+                [urlA.toString()]: [
+                    {url: 'http://a/1', name: 'p1', version: '1', plugins: ['X']},
+                    {url: 'http://a/2', name: 'p2', version: '1', plugins: ['Y']},
+                ],
+            };
+            const {pluginManager, update, states} = setup(packages);
+            await update(urlA);
+
+            packages[urlA.toString()][1].version = '2';
+            await update(urlA);
+            expect(states()).toEqual(['X@p1:loaded', 'Y@p2:loaded']);
+            expect(pluginManager.plugins.map(({pluginPackage}) => pluginPackage.version)).toEqual(['1', '2']);
+            expect(mockPluginLoad.mock.calls.map(([{name}]) => name)).toEqual(['X', 'Y', 'Y']);
+
+            // First package removed
+            packages[urlA.toString()] = [packages[urlA.toString()][1]];
+            await update(urlA);
+            expect(states()).toEqual(['Y@p2:loaded']);
+
+            // All packages removed
+            packages[urlA.toString()] = [];
+            await update(urlA);
+            expect(states()).toEqual([]);
+            expect(pluginManager.pluginPackages.length).toBe(0);
+            expect(mockPluginUnload).toHaveBeenCalledTimes(3);
+        });
     });
 });

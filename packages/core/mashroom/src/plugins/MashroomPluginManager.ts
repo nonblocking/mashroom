@@ -50,6 +50,11 @@ type InternalPotentialPackage = {
     lastTask: Promise<void>;
 }
 
+type DuplicatePlugin = {
+    readonly potentialPackage: InternalPotentialPackage;
+    readonly plugin: MashroomPluginImpl;
+}
+
 type InternalPluginPackageDefinitionAndMeta = {
     readonly definitionBuilderName: string;
     readonly defAndMetas: Array<MashroomPluginPackageDefinitionAndMeta>;
@@ -64,6 +69,8 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
     private _pluginDefinitionBuilders: Array<MashroomPluginPackageDefinitionBuilderWithOrder>;
     private readonly _pluginsNoLoader: Array<MashroomPlugin>;
     private readonly _pluginsMissingRequirements: Array<MashroomPlugin>;
+    // Plugins not loaded because another package contains a plugin with the same name
+    private _duplicatePlugins: Array<DuplicatePlugin>;
     // Running load() calls by plugin
     private readonly _runningLoads: Map<MashroomPlugin, Promise<void>>;
     // Running unload() calls by plugin name
@@ -87,6 +94,7 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         this._pluginDefinitionBuilders = [];
         this._pluginsNoLoader = [];
         this._pluginsMissingRequirements = [];
+        this._duplicatePlugins = [];
         this._runningLoads = new Map();
         this._runningUnloads = new Map();
         this._loadedBy = new WeakMap();
@@ -150,8 +158,11 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
     }
 
     get plugins(): Readonly<Array<MashroomPlugin>> {
-        return readonlyUtils.cloneAndFreezeArray(this._potentialPackages
-            .flatMap((p) => p.plugins).filter((p) => !!p));
+        // The duplicates must be at the end, so the active plugin is found first when searching by name
+        return readonlyUtils.cloneAndFreezeArray([
+            ...this._potentialPackages.flatMap((p) => p.plugins ?? []),
+            ...this._duplicatePlugins.map(({plugin}) => plugin),
+        ]);
     }
 
     get pluginLoaders() {
@@ -283,9 +294,8 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
 
         // Tasks still running for this package check if it is registered and don't load any further plugins
         this._potentialPackages = this._potentialPackages.filter((pp) => pp !== potentialPackage);
-        if (potentialPackage.plugins) {
-            potentialPackage.plugins.forEach((plugin) => this._unloadPlugin(potentialPackage, plugin));
-        }
+        this._discardDuplicatePlugins(potentialPackage);
+        this._removePlugins(potentialPackage, potentialPackage.plugins ?? []);
 
         // Cleanup
         if (url.protocol === 'file:') {
@@ -369,9 +379,8 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
 
         if (!buildPackageDefinitionResult) {
             this._logger.debug(`No plugin package definition found for URL: ${potentialPackage.url}`);
-            if (potentialPackage.plugins) {
-                await Promise.all(potentialPackage.plugins.map((plugin) => this._unloadPlugin(potentialPackage, plugin)));
-            }
+            this._discardDuplicatePlugins(potentialPackage);
+            await this._removePlugins(potentialPackage, potentialPackage.plugins ?? []);
             potentialPackage.definitionBuilderName = null;
             potentialPackage.pluginPackages = null;
             potentialPackage.plugins = null;
@@ -386,55 +395,63 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
 
         // Process all found packages
         const currentPluginPackages = potentialPackage.pluginPackages;
-        potentialPackage.pluginPackages = [];
-        for (const packageDefinitionAndMeta of buildPackageDefinitionResult.defAndMetas) {
+        const unchangedPluginPackages: Array<MashroomPluginPackageImpl> = [];
+        const newPluginPackages: Array<MashroomPluginPackageImpl> = [];
+        potentialPackage.pluginPackages = buildPackageDefinitionResult.defAndMetas.map((packageDefinitionAndMeta) => {
             // If this is a remote package and the version didn't change, just retry failed plugins (optimization)
             if (packageDefinitionAndMeta.packageUrl.protocol !== 'file:') {
                 const currentPluginPackage = currentPluginPackages?.find(({ name, pluginPackageUrl }) =>
                     name === packageDefinitionAndMeta.meta.name && pluginPackageUrl.toString() === packageDefinitionAndMeta.packageUrl.toString());
                 if (currentPluginPackage && currentPluginPackage.status !== 'error' && currentPluginPackage.version === packageDefinitionAndMeta.meta.version) {
                     this._logger.debug(`Ignoring update of package ${packageDefinitionAndMeta.packageUrl}, because version didn't change.`);
-                    potentialPackage.pluginPackages.push(currentPluginPackage);
-                    await this._retryFailedPlugins(potentialPackage, currentPluginPackage);
-                    if (!this._isRegistered(potentialPackage)) {
-                        return;
-                    }
-                    continue;
+                    unchangedPluginPackages.push(currentPluginPackage);
+                    return currentPluginPackage;
                 }
             }
+            const pluginPackage = this._createPluginPackage(potentialPackage, packageDefinitionAndMeta);
+            newPluginPackages.push(pluginPackage);
+            return pluginPackage;
+        });
 
-            let fixedPluginDefinition = packageDefinitionAndMeta.definition;
-            let error: string | undefined;
-            try {
-                fixedPluginDefinition = fixAndValidatePluginPackageDefinition(potentialPackage.url, fixedPluginDefinition, packageDefinitionAndMeta.meta, this._logger);
-            } catch (e: any) {
-                this._logger.error(`Plugin package definition validation failed for ${potentialPackage.url}. Error: ${e.message}`, e);
-                error = e.message;
-            }
+        const isUnchanged = (pluginPackage: MashroomPluginPackage) => unchangedPluginPackages.some((p) => p === pluginPackage);
+        this._discardDuplicatePlugins(potentialPackage, isUnchanged);
 
-            // Remove no longer existing plugins
-            if (potentialPackage.plugins) {
-                await Promise.all(potentialPackage.plugins
-                    .filter((plugin) => !fixedPluginDefinition.plugins.find((p) => p.name === plugin.name))
-                    .map((plugin) => this._unloadPlugin(potentialPackage, plugin)));
-            }
+        // Remove no longer existing plugins
+        const newPluginNames = newPluginPackages.flatMap((p) => p.pluginDefinitions.map((pd) => pd?.name));
+        await this._removePlugins(potentialPackage, (potentialPackage.plugins ?? []).filter((plugin) =>
+            !isUnchanged(plugin.pluginPackage) && !newPluginNames.includes(plugin.name)));
 
+        for (const pluginPackage of potentialPackage.pluginPackages) {
             if (!this._isRegistered(potentialPackage)) {
                 return;
             }
-
-            const pluginPackage = new MashroomPluginPackageImpl(packageDefinitionAndMeta.packageUrl ?? potentialPackage.url,
-                fixedPluginDefinition, packageDefinitionAndMeta.meta);
-            potentialPackage.pluginPackages.push(pluginPackage);
-
-            if (error) {
-                pluginPackage.setStatus('error');
-                pluginPackage.setErrorMessage(error);
-                continue;
+            if (unchangedPluginPackages.includes(pluginPackage)) {
+                await this._retryFailedPlugins(potentialPackage, pluginPackage);
+            } else if (pluginPackage.status !== 'error') {
+                await this._buildPackage(potentialPackage, pluginPackage);
             }
-
-            await this._buildPackage(potentialPackage, pluginPackage);
         }
+    }
+
+    private _createPluginPackage(potentialPackage: InternalPotentialPackage, {packageUrl, definition, meta}: MashroomPluginPackageDefinitionAndMeta): MashroomPluginPackageImpl {
+        let fixedPluginDefinition = definition;
+        if (!Array.isArray(fixedPluginDefinition.plugins)) {
+            fixedPluginDefinition = {...fixedPluginDefinition, plugins: []};
+        }
+        let error: string | undefined;
+        try {
+            fixedPluginDefinition = fixAndValidatePluginPackageDefinition(potentialPackage.url, fixedPluginDefinition, meta, this._logger);
+        } catch (e: any) {
+            this._logger.error(`Plugin package definition validation failed for ${potentialPackage.url}. Error: ${e.message}`, e);
+            error = e.message;
+        }
+
+        const pluginPackage = new MashroomPluginPackageImpl(packageUrl ?? potentialPackage.url, fixedPluginDefinition, meta);
+        if (error) {
+            pluginPackage.setStatus('error');
+            pluginPackage.setErrorMessage(error);
+        }
+        return pluginPackage;
     }
 
     private async _buildPackageDefinition(url: URL, scannerHints: MashroomPluginScannerHints): Promise<InternalPluginPackageDefinitionAndMeta | null> {
@@ -453,18 +470,9 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
                     };
                 }
             } catch (e: any) {
-                if (typeof e.cause === 'object') {
-                    // eslint-disable-next-line no-ex-assign
-                    e = e.cause;
-                }
-                let errorMessage;
-                if (e.code) {
-                    errorMessage = e.code;
-                } else {
-                    errorMessage = e.message;
-                }
-                errors.push(errorMessage);
-                this._logger.warn(`Package definition builder '${builder.name}' threw an error!`, e);
+                const error = e?.cause && typeof e.cause === 'object' ? e.cause : e;
+                errors.push(error?.code || error?.message || String(error));
+                this._logger.warn(`Package definition builder '${builder.name}' threw an error!`, error);
             }
         }
         if (errors.length > 0) {
@@ -556,14 +564,13 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
     private async _loadPlugin(potentialPackage: InternalPotentialPackage, plugin: MashroomPluginImpl) {
         const existing = this._findPlugin(plugin.name);
         if (existing) {
-            const [existingPluginPackage, existingPlugin] = existing;
-            if (existingPluginPackage.url.toString() !== plugin.pluginPackage.pluginPackageUrl.toString()) {
-                plugin.setStatus('error');
-                plugin.setErrorMessage(`Duplicate plugin name. A plugin with name '${plugin.name}' also exists in ${existingPlugin.pluginPackage.pluginPackageUrl}`);
+            const [existingPotentialPackage, existingPlugin] = existing;
+            if (this._isDuplicate(potentialPackage, plugin, existing)) {
+                this._addDuplicatePlugin(potentialPackage, plugin, existingPlugin);
                 return;
             }
 
-            await this._unloadPlugin(existingPluginPackage, existingPlugin);
+            await this._unloadPlugin(existingPotentialPackage, existingPlugin);
         }
 
         // A plugin with the same name might still be unloading, e.g. because its package has just been removed
@@ -577,13 +584,14 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         }
         const newExisting = this._findPlugin(plugin.name);
         if (newExisting) {
-            const isCurrent = (p: MashroomPluginImpl) => !!potentialPackage.pluginPackages?.some((pp) => pp === p.pluginPackage);
-            if (newExisting[0] === potentialPackage && isCurrent(plugin) && !isCurrent(newExisting[1])) {
+            if (!this._isCurrent(potentialPackage, plugin)) {
+                this._logger.debug(`Not loading plugin ${plugin.name} because it has been loaded from ${newExisting[0].url} in the meantime`);
+            } else if (this._isDuplicate(potentialPackage, plugin, newExisting)) {
+                this._addDuplicatePlugin(potentialPackage, plugin, newExisting[1]);
+            } else if (newExisting[1] !== plugin) {
                 // An outdated version of this plugin has been loaded again in the meantime, replace it
                 await this._loadPlugin(potentialPackage, plugin);
-                return;
             }
-            this._logger.debug(`Not loading plugin ${plugin.name} because it has been loaded from ${newExisting[0].url} in the meantime`);
             return;
         }
 
@@ -652,13 +660,24 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
             plugin.setLastReloadTs(Date.now());
             plugin.setStatus('loaded');
             plugin.setErrorMessage(null);
-            this._eventEmitter.emit('loaded', {
-                pluginName: plugin.name,
-            });
         } catch (error: any) {
             this._logger.error(`Loading plugin: ${plugin.name}, type: ${plugin.type} failed!`, error);
             plugin.setStatus('error');
-            plugin.setErrorMessage(`Loading failed (${error.toString()}`);
+            plugin.setErrorMessage(`Loading failed (${String(error)})`);
+            return;
+        }
+
+        this._fireEvent('loaded', plugin.name);
+    }
+
+    private _fireEvent(eventName: MashroomPluginRegistryEventName, pluginName: string) {
+        // A failing listener must neither affect the plugin nor the other listeners
+        for (const listener of this._eventEmitter.listeners(eventName)) {
+            try {
+                listener({pluginName});
+            } catch (error) {
+                this._logger.error(`A listener for the '${eventName}' event of plugin ${pluginName} threw an error`, error);
+            }
         }
     }
 
@@ -694,11 +713,69 @@ export default class MashroomPluginManager implements MashroomPluginManagerType,
         try {
             this._logger.debug(`Unloading plugin: ${plugin.name}, type: ${plugin.type}`);
             await loader.unload(plugin);
-            this._eventEmitter.emit('unloaded', {
-                pluginName: plugin.name,
-            });
         } catch (error) {
             this._logger.error(`Unloading plugin: ${plugin.name}, type: ${plugin.type} failed!`, error);
+            return;
+        }
+
+        this._fireEvent('unloaded', plugin.name);
+    }
+
+    /**
+     * Unload plugins that no longer exist. Use _unloadPlugin() for plugins that will be loaded again.
+     */
+    private async _removePlugins(potentialPackage: InternalPotentialPackage, plugins: Array<MashroomPluginImpl>) {
+        const unloads = plugins.map((plugin) => this._unloadPlugin(potentialPackage, plugin));
+        this._retryDuplicatePlugins(plugins.map(({name}) => name));
+        await Promise.all(unloads);
+    }
+
+    /**
+     * Check if the plugin belongs to the latest definition of the package
+     */
+    private _isCurrent(potentialPackage: InternalPotentialPackage, plugin: MashroomPluginImpl): boolean {
+        return !!potentialPackage.pluginPackages?.some((p) => p === plugin.pluginPackage);
+    }
+
+    private _isDuplicate(potentialPackage: InternalPotentialPackage, plugin: MashroomPluginImpl,
+                         [existingPotentialPackage, existingPlugin]: [InternalPotentialPackage, MashroomPluginImpl]): boolean {
+        if (existingPotentialPackage !== potentialPackage) {
+            return true;
+        }
+        // A single URL can contain multiple packages
+        return existingPlugin.pluginPackage !== plugin.pluginPackage && this._isCurrent(potentialPackage, existingPlugin);
+    }
+
+    private _addDuplicatePlugin(potentialPackage: InternalPotentialPackage, plugin: MashroomPluginImpl, existingPlugin: MashroomPluginImpl) {
+        const errorMessage = `Duplicate plugin name. A plugin with name '${plugin.name}' also exists in ${existingPlugin.pluginPackage.pluginPackageUrl}`;
+        this._logger.warn(`Not loading plugin from ${plugin.pluginPackage.pluginPackageUrl}: ${errorMessage}`);
+        plugin.setStatus('error');
+        plugin.setErrorMessage(errorMessage);
+        if (!this._duplicatePlugins.some((d) => d.plugin === plugin)) {
+            this._duplicatePlugins.push({potentialPackage, plugin});
+        }
+    }
+
+    private _discardDuplicatePlugins(potentialPackage: InternalPotentialPackage, keepPackage: (pluginPackage: MashroomPluginPackage) => boolean = () => false) {
+        this._duplicatePlugins = this._duplicatePlugins.filter((d) => d.potentialPackage !== potentialPackage || keepPackage(d.plugin.pluginPackage));
+    }
+
+    /**
+     * Load duplicates of plugins that have been removed.
+     * Since the duplicates belong to other packages this must not be awaited within a package task.
+     */
+    private _retryDuplicatePlugins(removedPluginNames: Array<string>) {
+        const candidates = this._duplicatePlugins.filter(({plugin}) => removedPluginNames.includes(plugin.name));
+        for (const duplicate of candidates) {
+            const {potentialPackage, plugin} = duplicate;
+            this._enqueuePackageTask(potentialPackage, async () => {
+                if (!this._duplicatePlugins.includes(duplicate)) {
+                    return;
+                }
+                this._duplicatePlugins = this._duplicatePlugins.filter((d) => d !== duplicate);
+                this._logger.info(`Retry to load plugin ${plugin.name} from ${plugin.pluginPackage.pluginPackageUrl} because its duplicate has been removed`);
+                await this._loadPlugin(potentialPackage, plugin);
+            });
         }
     }
 

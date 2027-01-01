@@ -3,6 +3,14 @@
 
 ## [unreleased]
 
+ * Core: Plugins that are not loaded because another package contains a plugin with the same name are now logged and shown in the Admin UI,
+   and they are loaded as soon as the other plugin is removed
+ * Core: Fixed the handling of *plugin-package-definition-builder* plugins that return multiple packages for a single URL or packages with a different URL:
+   Only the plugins of the last package were loaded and updates were ignored
+ * Core: Fixed plugin packages staying in status *building* in dev mode if the build info could not be written (e.g. because the disk is full)
+ * Core: Fixed plugin packages staying in status *building* in dev mode if another build of the same package was already running (e.g. after a server crash during a build)
+ * Core: Fixed wrong or missing error messages of plugins and plugin packages: The actual error is shown if building a package definition fails,
+   and errors in event listeners no longer put successfully loaded plugins in error state
  * Core: Fixed changes in plugin package folders being ignored if the path starts with the path of another plugin package folder (e.g. *plugins-prod* and *plugins*)
  * Core: Fixed the dev mode being applied to plugin package folders that just start with the same path (e.g. *plugins-prod* if *plugins* is in dev mode)
  * Core: Plugins of remote packages that failed to load are now retried with the next update, even if the package version didn't change
