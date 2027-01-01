@@ -126,6 +126,16 @@ export const resolveLayout = (layoutName: string, pluginContext: MashroomPluginC
     return { error: `Error: No layout "${layoutName}" found. Available layouts: ${layouts.map((l) => `"${l.name}"`).join(', ') || '(none)'}` };
 };
 
+export const validateSitePath = (path: string): string | undefined => {
+    if (!path.startsWith('/')) {
+        return 'Error: The Site path must start with a slash';
+    }
+    if (path.indexOf('/', 1) !== -1) {
+        return 'Error: The Site path must not contain a slash except the one at the beginning';
+    }
+    return undefined;
+};
+
 export const validateTheme = (themeName: string, pluginContext: MashroomPluginContext): string | undefined => {
     const portalService = pluginContext.services.portal!.service as MashroomPortalService;
     const themes = portalService.getThemes();

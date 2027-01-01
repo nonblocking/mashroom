@@ -8,6 +8,7 @@ This plugin adds an MCP server that allows Agents to:
  * Retrieve information about Sites, Pages and Portal Apps (Microfrontends)
  * Register new Portal Apps (Microfrontends)
  * Place Portal Apps on pages and adapt the configuration
+ * Create, update and delete Sites
  * Create, update and delete Pages
  * Set the Site and Page Theme
 

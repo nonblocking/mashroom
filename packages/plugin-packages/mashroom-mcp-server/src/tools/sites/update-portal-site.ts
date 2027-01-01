@@ -1,4 +1,4 @@
-import {mergeToI18NString, resolveLayout, validateTheme} from '../utils';
+import {mergeToI18NString, resolveLayout, validateSitePath, validateTheme} from '../utils';
 import type {Request} from 'express';
 import type {CallToolResult} from '@modelcontextprotocol/sdk/types';
 import type {MashroomPortalService} from '@mashroom/mashroom-portal/type-definitions';
@@ -21,28 +21,18 @@ export default (req: Request) => async ({ siteId, newTitle, newTitleTranslations
     logger.info('Executing update-portal-site');
 
     if (newPath) {
-        if (!newPath.startsWith('/')) {
+        const pathError = validateSitePath(newPath);
+        if (pathError) {
             return {
                 content: [
                     {
                         type: 'text',
-                        text: 'Error: The Site path must start with a slash',
-                    },
-                ],
-            };
-        }
-        if (newPath.indexOf('/', 1) !== -1) {
-            return {
-                content: [
-                    {
-                        type: 'text',
-                        text: 'Error: The Site path must not contain a slash except the one at the beginning',
+                        text: pathError,
                     },
                 ],
             };
         }
     }
-
 
     const site = await portalService.getSite(siteId);
     if (!site) {

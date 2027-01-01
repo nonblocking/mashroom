@@ -3,6 +3,8 @@
 
 ## [unreleased]
 
+ * MCP Server: Added the tools *add-portal-site* and *delete-portal-site*
+ * MCP Server: Fixed the title translations in *update-portal-site*, *add-portal-page* and *update-portal-page*, they were ignored
  * OpenMicrofrontends Support: Added support for the Kubernetes service annotation *open-microfrontends.org/description-path*, it was documented but ignored
  * Kubernetes Remote Package Scanner: Fixed the update of remote packages if only the image tag changes but not the version in *package.json*.
    The image tag now always has precedence and is shown as version of the Portal Apps

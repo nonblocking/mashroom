@@ -14,6 +14,8 @@ import deletePortalPage from './tools/pages/delete-portal-page';
 import portalPageDetails from './tools/pages/get-portal-page-details';
 import listPortalPages from './tools/pages/list-portal-pages';
 import updatePortalPage from './tools/pages/update-portal-page';
+import addPortalSite from './tools/sites/add-portal-site';
+import deletePortalSite from './tools/sites/delete-portal-site';
 import listPortalSites from './tools/sites/list-portal-sites';
 import updatePortalSite from './tools/sites/update-portal-site';
 import listPortalThemes from './tools/themes/list-portal-themes';
@@ -57,6 +59,23 @@ export default (req: Request) => {
     );
 
     server.registerTool(
+        'add-portal-site',
+        {
+            title: 'Add New Portal Site Tool',
+            description: 'Add a new Site with an empty home Page to the Mashroom Portal',
+            inputSchema: {
+                siteId: z.string().optional().describe('A desired Site ID (optional)'),
+                title: z.string().describe('The Site title'),
+                titleTranslations: z.record(z.string(), z.string()).optional().describe('The Site title translations (languageCode: title) (optional)'),
+                path: z.string().describe('The Site path. Must start with a slash, must not contain any other slash and must be unique.'),
+                defaultLayout: z.string().optional().describe('The Site default layout. Layout name as returned by list-portal-layouts (optional)'),
+                defaultTheme: z.string().optional().describe('The Site default theme. Theme name as returned by list-portal-themes (optional)'),
+            }
+        },
+        addPortalSite(req),
+    );
+
+    server.registerTool(
         'update-portal-site',
         {
             title: 'Update Portal Site Tool',
@@ -64,13 +83,25 @@ export default (req: Request) => {
             inputSchema: {
                 siteId: z.string().describe('The Site ID'),
                 newTitle: z.string().optional().describe('The new title (optional)'),
-                newTitleTranslations: z.object().optional().describe('The new title translations (languageCode: title) (optional)'),
+                newTitleTranslations: z.record(z.string(), z.string()).optional().describe('The new title translations (languageCode: title) (optional)'),
                 newPath: z.string().optional().describe('The new Site path (optional)'),
                 newDefaultLayout: z.string().optional().describe('The new Site default layout. Layout name as returned by list-portal-layouts (optional)'),
                 newDefaultTheme: z.string().optional().describe('The new Site default theme. Theme name as returned by list-portal-themes (optional)'),
             }
         },
         updatePortalSite(req),
+    );
+
+    server.registerTool(
+        'delete-portal-site',
+        {
+            title: 'Delete Portal Site Tool',
+            description: 'Deletes a Portal Site and all its Pages',
+            inputSchema: {
+                siteId: z.string().describe('The Site ID'),
+            }
+        },
+        deletePortalSite(req),
     );
 
     server.registerTool(
@@ -108,7 +139,7 @@ export default (req: Request) => {
                 parentPageId: z.string().optional().describe('The ID of the parent Page (optional)'),
                 insertAfterPageId: z.string().optional().describe('Insert the new Page behind the given Page ID (optional, default: insert at the beginning)'),
                 title: z.string().describe('The Page title'),
-                titleTranslations: z.object().optional().describe('The Page title translations (languageCode: title) (optional)'),
+                titleTranslations: z.record(z.string(), z.string()).optional().describe('The Page title translations (languageCode: title) (optional)'),
                 description: z.string().optional().describe('The Page description (optional)'),
                 hidden: z.boolean().optional().describe('Hide the Page in the navigation (optional)'),
                 route: z.string().describe('The Page route. Must start with a slash.'),
@@ -128,7 +159,7 @@ export default (req: Request) => {
             inputSchema: {
                 pageId: z.string().describe('A Page ID'),
                 newTitle: z.string().optional().describe('The new title (optional)'),
-                newTitleTranslations: z.object().optional().describe('The new title translations (languageCode: title) (optional)'),
+                newTitleTranslations: z.record(z.string(), z.string()).optional().describe('The new title translations (languageCode: title) (optional)'),
                 newHidden: z.boolean().optional().describe('Hide the Page in the navigation (optional)'),
                 newRoute: z.string().optional().describe('The new Page route (optional)'),
                 newClientSideRouting: z.boolean().optional().describe('Enable client-side routing for this Page (optional)'),
