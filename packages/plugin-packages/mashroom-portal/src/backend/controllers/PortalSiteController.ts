@@ -1,6 +1,6 @@
 
 import {randomUUID} from 'node:crypto';
-import {isAdmin, isSitePermitted} from '../utils/security-utils';
+import {getUser, isAdmin, isSitePermitted} from '../utils/security-utils';
 import {getPortalPath} from '../utils/path-utils';
 import SitePagesTraverser from '../utils/SitePagesTraverser';
 
@@ -291,6 +291,12 @@ export default class PortalSiteController {
             if (!site) {
                 logger.warn(`Site with id ${siteId} not found`);
                 res.sendStatus(404);
+                return;
+            }
+
+            if (!await isSitePermitted(req, siteId)) {
+                logger.error(`User '${getUser(req)?.username ?? 'anonymous'}' is not allowed to access site: ${siteId}`);
+                res.sendStatus(403);
                 return;
             }
 

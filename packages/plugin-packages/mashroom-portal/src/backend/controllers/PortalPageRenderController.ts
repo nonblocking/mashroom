@@ -215,10 +215,10 @@ export default class PortalPageRenderController {
                     var metaDescription = document.querySelector('meta[name="description"]');
                     var metaKeywords = document.querySelector('meta[name="keywords"]');
                     if (metaDescription) {
-                        metaDescription.setAttribute('content', '${page.description || ''}');
+                        metaDescription.setAttribute('content', ${toInlineScriptJson(page.description || '')});
                     }
                     if (metaKeywords) {
-                        metaKeywords.setAttribute('content', '${page.keywords || ''}');
+                        metaKeywords.setAttribute('content', ${toInlineScriptJson(page.keywords || '')});
                     }
                     // Add scripts from server side rendering to head
                     ${this._getSSRHeadScriptsScript(serverSideRenderingInjectHeadScript)}

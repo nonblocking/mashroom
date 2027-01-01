@@ -229,6 +229,9 @@ const pluginContext: any = {
                 async findSiteByPath() {
                     return {};
                 },
+                async findPageRefByPageId(site: any, pageId: string) {
+                    return pageId !== 'page-of-other-site' ? {pageId} : null;
+                },
                 async getPage() {
                     return page1;
                 },
@@ -440,6 +443,28 @@ describe('PortalAppController', () => {
         controller.getPortalAppSetup(req, res);
     });
 
+    it.each([
+        'ABCD',
+        undefined,
+    ])('does not return the app setup if the page is not part of the site (instanceId: %s)', async (portalAppInstanceId) => {
+        const req: any = {
+            params: {
+                sitePath: 'web',
+                pageId: 'page-of-other-site',
+                pluginName: 'Test Portal App 1',
+                portalAppInstanceId,
+            },
+            headers: {},
+            pluginContext,
+        };
+        const res: any = {json: jest.fn(), sendStatus: jest.fn()};
+
+        await new PortalAppController(pluginRegistry).getPortalAppSetup(req, res);
+
+        expect(res.sendStatus).toHaveBeenCalledWith(404);
+        expect(res.json).not.toHaveBeenCalled();
+    });
+
     it('loads resources from the filesystem', (done) => {
         const req: any = {
             connection: {
@@ -538,6 +563,30 @@ describe('PortalAppController', () => {
             title: 'Translated title',
             version: '1.0'
         }]);
+    });
+
+    it('does not return the known Portal Apps if the site is not permitted', async () => {
+        const req: any = {
+            params: {
+                sitePath: 'web',
+            },
+            pluginContext: {
+                ...pluginContext,
+                services: {
+                    ...pluginContext.services,
+                    security: {service: {...pluginContext.services.security.service, checkResourcePermission: async () => false}},
+                },
+            },
+            query: {
+                includeNotPermitted: '1',
+            },
+        };
+        const res: any = {json: jest.fn(), sendStatus: jest.fn()};
+
+        await new PortalAppController(pluginRegistry).getKnownPortalApps(req, res);
+
+        expect(res.sendStatus).toHaveBeenCalledWith(403);
+        expect(res.json).not.toHaveBeenCalled();
     });
 
     it('returns all known Portal Apps', async () => {

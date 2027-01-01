@@ -1,4 +1,5 @@
 
+import {escapeHtml} from '@mashroom/mashroom-utils/lib/html-utils';
 import {
     SERVER_SIDE_RENDERED_EMBEDDED_APP_INSTANCE_ID_PREFIX,
     WINDOW_VAR_PORTAL_API_PATH,
@@ -297,8 +298,8 @@ export default class MashroomPortalAppServiceImpl implements MashroomPortalAppSe
             appInfoElem.className = APP_INFO_CLASS_NAME;
             appInfoElem.style.position = 'absolute';
             appInfoElem.innerHTML = `
-                <div class="portal-app-name">${portalApp.pluginName}</div>
-                <div class="portal-app-version">v${portalApp.version || '?.?.?'} ${statsString}</div>
+                <div class="portal-app-name">${escapeHtml(portalApp.pluginName)}</div>
+                <div class="portal-app-version">v${escapeHtml(portalApp.version || '?.?.?')} ${statsString}</div>
             `;
 
             if (customize) {
@@ -678,7 +679,7 @@ export default class MashroomPortalAppServiceImpl implements MashroomPortalAppSe
         // Fix modal title
         if (modalOverlayTitleElem) {
             const numberOpenModals = _openModalApps.length;
-            let fullTitleHtml = `<span>${currentApp.modalTitle}</span>`;
+            let fullTitleHtml = `<span>${escapeHtml(String(currentApp.modalTitle))}</span>`;
             if (numberOpenModals > 1) {
                 fullTitleHtml = `<span class="mashroom-portal-modal-overlay-number"><span>(</span>${numberOpenModals}<span>) </span></span>${fullTitleHtml}`;
             }
@@ -830,10 +831,11 @@ export default class MashroomPortalAppServiceImpl implements MashroomPortalAppSe
     private _processTemplate(template: string, id: string, pluginName: string, title: string | undefined | null) {
         const safePluginName = pluginName.toLowerCase().replace(/ /g, '-');
         return template
-            .replace('__APP_ID__', id)
-            .replace('__PLUGIN_NAME__', pluginName)
-            .replace('__SAFE_PLUGIN_NAME__', safePluginName)
-            .replace('__TITLE__', title || pluginName);
+            // Use replacer functions because in a string patterns like $' would be evaluated
+            .replace('__APP_ID__', () => escapeHtml(id))
+            .replace('__PLUGIN_NAME__', () => escapeHtml(pluginName))
+            .replace('__SAFE_PLUGIN_NAME__', () => escapeHtml(safePluginName))
+            .replace('__TITLE__', () => escapeHtml(String(title || pluginName)));
     }
 
     private _findLoadedPortalApps(pluginName: string, instanceId: string | undefined | null) {

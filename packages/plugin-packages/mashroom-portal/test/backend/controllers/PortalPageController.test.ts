@@ -123,6 +123,9 @@ const pluginContext: any = {
                 findPageRefByFriendlyUrl() {
                     return site.pages[0];
                 },
+                findPageRefByPageId(site: any, pageId: string) {
+                    return pageId !== 'page-of-other-site' ? {pageId} : null;
+                },
                 getPage() {
                     return page1;
                 },
@@ -201,6 +204,55 @@ describe('PortalPageController', () => {
 
         const controller = new PortalPageController(pluginRegistry2);
         controller.getPortalAppInstances(req, res);
+    });
+
+    it.each([
+        ['Site', 403, undefined],
+        ['Page', 403, undefined],
+        ['Portal-App', undefined, [{pluginName: 'Portal App 3', instanceId: '3', areaId: 'app-area2', position: 1}]],
+    ])('considers the %s permission when returning app instances', async (restrictedType, expectedStatus, expectedInstances) => {
+        const req: any = {
+            pluginContext: {
+                ...pluginContext,
+                services: {
+                    ...pluginContext.services,
+                    portal: {service: {...pluginContext.services.portal.service, findSiteByPath: async () => ({siteId: 'web'})}},
+                    security: {
+                        service: {
+                            getUser: () => null,
+                            isAdmin: () => false,
+                            checkResourcePermission: async (req: any, type: string, key: string) => type !== restrictedType || key === 'Portal App 3_3',
+                        },
+                    },
+                },
+            },
+            params: {
+                sitePath: 'web',
+                pageId: 'foo',
+            },
+        };
+        const res: any = {json: jest.fn(), sendStatus: jest.fn()};
+
+        await new PortalPageController(pluginRegistry2).getPortalAppInstances(req, res);
+
+        expect(res.sendStatus.mock.calls[0]?.[0]).toBe(expectedStatus);
+        expect(res.json.mock.calls[0]?.[0]).toEqual(expectedInstances);
+    });
+
+    it('does not return app instances if the page is not part of the site', async () => {
+        const req: any = {
+            pluginContext,
+            params: {
+                sitePath: 'web',
+                pageId: 'page-of-other-site',
+            },
+        };
+        const res: any = {json: jest.fn(), sendStatus: jest.fn()};
+
+        await new PortalPageController(pluginRegistry2).getPortalAppInstances(req, res);
+
+        expect(res.sendStatus).toHaveBeenCalledWith(404);
+        expect(res.json).not.toHaveBeenCalled();
     });
 
     it('adds a new app instances to an app area on the page', (done) => {

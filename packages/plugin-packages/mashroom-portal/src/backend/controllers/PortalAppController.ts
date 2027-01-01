@@ -3,7 +3,7 @@ import {portalAppContext} from '../utils/logging-utils';
 import {streamResource, isNotFoundError, isTimeoutError} from '../utils/resource-utils';
 import {containsDotSegments, getFrontendResourcesBasePath, getSitePath} from '../utils/path-utils';
 import {getPortalAppResourceUri, isPortalAppApiEndpoint} from '../utils/portal-app-resource-utils';
-import {findPortalAppInstanceOnPage, getPage} from '../utils/model-utils';
+import {findPortalAppInstanceOnPage, getPage, isPageOnSite} from '../utils/model-utils';
 import {
     getUser,
     isAdmin,
@@ -47,6 +47,12 @@ export default class PortalAppController {
             if (!await isSitePathPermitted(req, sitePath)) {
                 logger.error(`User '${mashroomSecurityUser ? mashroomSecurityUser.username : 'anonymous'}' is not allowed to access site: ${sitePath}`);
                 res.sendStatus(403);
+                return;
+            }
+            // Otherwise the site permission could be bypassed by using the path of another site
+            if (!await isPageOnSite(req, sitePath, pageId)) {
+                logger.error(`Page ${pageId} not found on site: ${sitePath}`);
+                res.sendStatus(404);
                 return;
             }
             if (!await isPagePermitted(req, pageId)) {
@@ -191,6 +197,14 @@ export default class PortalAppController {
         const cdnService: MashroomCDNService | undefined = req.pluginContext.services.cdn?.service;
         const i18nService: MashroomI18NService = req.pluginContext.services.i18n!.service;
         const mashroomSecurityUser = getUser(req);
+        const sitePath = getSitePath(req);
+
+        if (!await isSitePathPermitted(req, sitePath)) {
+            logger.error(`User '${mashroomSecurityUser ? mashroomSecurityUser.username : 'anonymous'}' is not allowed to access site: ${sitePath}`);
+            res.sendStatus(403);
+            return;
+        }
+
         const admin = isAdmin(req);
         const {q: qRaw, updatedSince: updatedSinceRaw, includeNotPermitted} = req.query;
 

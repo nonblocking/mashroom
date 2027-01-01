@@ -17,6 +17,11 @@
  * Portal: Security: Fixed a possible script injection (XSS) via user data, App config and data from enhancement plugins
  * Portal: Security: Server-side rendered Apps with caching policy *same-config* that embed other Apps are now cached per user,
    previously the user data and permissions of the embedded Apps were shared between users. Also, role changes are now considered immediately
+ * Portal: Security: Added missing permission checks when fetching the page tree, the App instances of a page and the list of known Apps
+ * Portal: Security: Apps and their config can no longer be requested via a site the page is not part of, which allowed it to bypass the site permission
+ * Portal: Security: The client log endpoint now checks the site permission, escapes line breaks and other control characters,
+   and logs at most 100 messages per request with at most 10000 characters each
+ * Portal: Security: Page metadata, App names and titles are now HTML escaped in the default templates and the client. HTML in titles (e.g. of modal Apps) is no longer supported
  * I18N: Security: The cookie *mashroom_preferred_lang* is now ignored if the language is not in the list of *availableLanguages*
  * Security: A new session is now created during login to prevent session fixation attacks
  * Basic Wrapper Security Provider: Fixed passwords with colons and non-ASCII characters

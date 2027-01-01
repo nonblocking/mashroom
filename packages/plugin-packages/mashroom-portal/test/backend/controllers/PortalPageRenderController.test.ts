@@ -639,6 +639,35 @@ describe('PortalPageRenderController', () => {
         controller.getPortalPageContent(req, res);
     });
 
+    it('does not allow to inject scripts into the page content script via page metadata', async () => {
+        const evil = '\'+alert(1)+\'\\\n</script>';
+        const {portal} = pluginContext.services;
+        const req: any = {
+            params: {
+                sitePath: 'web',
+                pageId: 'test-page4',
+            },
+            query: {},
+            headers: {},
+            pluginContext: {
+                ...pluginContext,
+                services: {
+                    ...pluginContext.services,
+                    portal: {service: {...portal.service, getPage: () => ({pageId: 'test-page4', description: evil, keywords: evil})}},
+                },
+            },
+        };
+        const res: any = {json: jest.fn(), sendStatus: jest.fn()};
+
+        await new PortalPageRenderController({} as any, pluginRegistry1).getPortalPageContent(req, res);
+
+        const {evalScript} = res.json.mock.calls[0][0];
+        expect(evalScript).toContain(`metaDescription.setAttribute('content', ${JSON.stringify(evil).replace('<', '\\u003c')});`);
+        expect(evalScript).toContain(`metaKeywords.setAttribute('content', ${JSON.stringify(evil).replace('<', '\\u003c')});`);
+        // Must be valid JavaScript
+        expect(() => new Function(evalScript)).not.toThrow();
+    });
+
     it('doesn\'t return the page content if the theme is different from the original page', (done) => {
         const webappProps = new Map();
         const webApp: any = {

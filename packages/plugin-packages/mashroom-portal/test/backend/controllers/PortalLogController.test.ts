@@ -1,4 +1,5 @@
 
+import {loggingUtils} from '@mashroom/mashroom-utils';
 import PortalLogController from '../../../src/backend/controllers/PortalLogController';
 
 describe('PortalLogController', () => {
@@ -20,7 +21,7 @@ describe('PortalLogController', () => {
 
         const req: any = {
             pluginContext: {
-                loggerFactory: () => logger,
+                loggerFactory: (category: string) => category === 'mashroom.portal.client' ? logger : loggingUtils.dummyLoggerFactory(),
                 services: {
                     security: {
                         service: {
@@ -29,10 +30,19 @@ describe('PortalLogController', () => {
                                     username: 'admin',
                                     roles: ['Administrator'],
                                 };
-                            }
+                            },
+                            checkResourcePermission: async () => true,
+                        }
+                    },
+                    portal: {
+                        service: {
+                            findSiteByPath: async () => ({siteId: 'web'}),
                         }
                     }
                 }
+            },
+            params: {
+                sitePath: 'web',
             },
             connection: {
                 remoteAddress: '127.0.0.1'
@@ -69,6 +79,63 @@ describe('PortalLogController', () => {
             portalPath: '/test',
             portalAppHost: 'my-remote-app.at:5050',
         });
+    });
+
+    const sendLogMessages = async (body: any, permitted = true) => {
+        const entries: Array<{level: string, text: string}> = [];
+        const contexts: Array<any> = [];
+        const log = (level: string) => (...args: any) => entries.push({level, text: args.join(' ')});
+        const logger: any = {
+            debug: log('debug'),
+            info: log('info'),
+            warn: log('warn'),
+            error: log('error'),
+            addContext: (c: any) => contexts.push(c),
+        };
+        const req: any = {
+            pluginContext: {
+                loggerFactory: (category: string) => category === 'mashroom.portal.client' ? logger : loggingUtils.dummyLoggerFactory(),
+                services: {
+                    security: {service: {checkResourcePermission: async () => permitted}},
+                    portal: {service: {findSiteByPath: async () => ({siteId: 'web'})}},
+                },
+            },
+            params: {sitePath: 'web'},
+            body,
+        };
+        const res: any = {end: jest.fn(), sendStatus: jest.fn()};
+        await new PortalLogController({portalApps: []} as any).log(req, res);
+        return {entries, contexts, res};
+    };
+
+    it('rejects messages if the site is not permitted', async () => {
+        const {entries, res} = await sendLogMessages([{level: 'error', message: 'foo', path: '/test'}], false);
+
+        expect(res.sendStatus).toHaveBeenCalledWith(403);
+        expect(entries.some(({text}) => text.includes('foo'))).toBe(false);
+    });
+
+    it('escapes line breaks and control characters', async () => {
+        const {entries, contexts} = await sendLogMessages([{level: 'info', message: 'a\r\n[ERROR] fake\u001b[31m\u2028\tä', path: '/x\ny'}]);
+
+        expect(entries).toEqual([{level: 'info', text: 'a\\r\\n[ERROR] fake\\u001b[31m\\u2028\\tä [Path: /x\\ny]'}]);
+        expect(contexts).toEqual([{portalPath: '/x\\ny'}]);
+    });
+
+    it('ignores invalid messages', async () => {
+        const {entries, res} = await sendLogMessages([null, 'foo', {level: 'error', message: {a: 1}, path: '/'}, {level: 'error', message: 'x'}, {level: 'error', message: 'valid', path: '/'}]);
+
+        expect(entries.map(({level}) => level)).toEqual(['warn', 'error']);
+        expect(entries[1].text).toBe('valid [Path: /]');
+        expect(res.end).toHaveBeenCalled();
+    });
+
+    it('limits the number and length of the messages', async () => {
+        const {entries} = await sendLogMessages(Array.from({length: 150}, () => ({level: 'error', message: 'x'.repeat(20000), path: '/'})));
+
+        const errors = entries.filter(({level}) => level === 'error');
+        expect(errors.length).toBe(100);
+        expect(errors[0].text.length).toBeLessThan(10100);
     });
 
 });

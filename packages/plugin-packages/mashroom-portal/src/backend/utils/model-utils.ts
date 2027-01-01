@@ -52,6 +52,11 @@ export const findPageRefByPageId = async (req: Request, site: MashroomPortalSite
     return portalService.findPageRefByPageId(site, pageId);
 };
 
+export const isPageOnSite = async (req: Request, sitePath: string, pageId: string): Promise<boolean> => {
+    const site = await findSiteByPath(req, sitePath);
+    return !!site && !!await findPageRefByPageId(req, site, pageId);
+};
+
 export const getPageData = async (sitePath: string, friendlyUrl: string | undefined | null, req: Request, logger: MashroomLogger):
     Promise<{ site?: MashroomPortalSite, pageRef?: MashroomPortalPageRef, page?: MashroomPortalPage }> => {
     const portalService: MashroomPortalService = req.pluginContext.services.portal!.service;

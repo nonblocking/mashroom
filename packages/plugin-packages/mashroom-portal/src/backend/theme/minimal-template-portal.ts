@@ -1,8 +1,11 @@
+import {htmlUtils} from '@mashroom/mashroom-utils';
 
 import type {
     MashroomPortalPageRenderModel,
     MashroomPortalSiteLocalized
 } from '../../../type-definitions';
+
+const {escapeHtml} = htmlUtils;
 
 export default (model: MashroomPortalPageRenderModel) => (`
     <!doctype html>
@@ -12,12 +15,12 @@ export default (model: MashroomPortalPageRenderModel) => (`
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 
-            <meta name="description" content="${model.page.description || ''}">
-            <meta name="keywords" content="${model.page.keywords || ''}">
+            <meta name="description" content="${escapeHtml(model.page.description || '')}">
+            <meta name="keywords" content="${escapeHtml(model.page.keywords || '')}">
 
-            <meta name="csrf-token" content="${model.csrfToken || ''}">
+            <meta name="csrf-token" content="${escapeHtml(model.csrfToken || '')}">
 
-            <title>${model.portalName} - ${model.site.title} - ${model.page.title}</title>
+            <title>${escapeHtml(`${model.portalName} - ${model.site.title} - ${model.page.title}`)}</title>
 
             <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
 
@@ -29,7 +32,7 @@ export default (model: MashroomPortalPageRenderModel) => (`
             </div>
 
             <header>
-                <h1>${model.portalName}</h1>
+                <h1>${escapeHtml(String(model.portalName))}</h1>
                 <p>(No Theme)</p>
             </header>
 
@@ -57,7 +60,7 @@ const minimalNavigation = (basePath: string, site: MashroomPortalSiteLocalized) 
     for (const topPage of site.pages) {
         items.push(`
           <li class="nav-item">
-            <a class="nav-link active" href="${basePath}${topPage.friendlyUrl}">${topPage.title}</a>
+            <a class="nav-link active" href="${escapeHtml(`${basePath}${topPage.friendlyUrl}`)}">${escapeHtml(String(topPage.title))}</a>
           </li>
         `);
     }

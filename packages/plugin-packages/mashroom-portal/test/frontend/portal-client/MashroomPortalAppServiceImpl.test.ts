@@ -63,4 +63,57 @@ describe('MashroomPortalAppServiceImpl', () => {
         ]);
     });
 
+    describe('HTML escaping', () => {
+        const evil = '<img src=x onerror="alert(1)">$&';
+        const escaped = '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;$&amp;';
+        const createElement = (): any => ({
+            innerHTML: '',
+            style: {},
+            classList: {add: () => { /* ignore */ }, remove: () => { /* ignore */ }},
+            addEventListener: () => { /* ignore */ },
+            appendChild: () => { /* ignore */ },
+        });
+        const originalDocument = (global as any).document;
+
+        afterEach(() => {
+            (global as any).document = originalDocument;
+        });
+
+        it('escapes App name and title in templates', () => {
+            const service: any = new MashroomPortalAppServiceImpl(mockRestService, mockResourceManager, mockImportManager);
+            const template = '<div id="__APP_ID__" data-name="__PLUGIN_NAME__" class="__SAFE_PLUGIN_NAME__">__TITLE__</div>';
+
+            expect(service._processTemplate(template, '1', evil, 'Foo & Bar')).toBe(
+                `<div id="1" data-name="${escaped}" class="${escaped.replace(/ /g, '-')}">Foo &amp; Bar</div>`);
+            expect(service._processTemplate('__TITLE__', '1', evil, null)).toBe(escaped);
+        });
+
+        it('escapes the modal title', () => {
+            const service: any = new MashroomPortalAppServiceImpl(mockRestService, mockResourceManager, mockImportManager);
+            const elements: Record<string, any> = {};
+            (global as any).document = {
+                getElementById: (id: string) => elements[id] = elements[id] ?? createElement(),
+                addEventListener: () => { /* ignore */ },
+            };
+
+            service._showModalOverlay({portalAppWrapperElement: createElement()}, evil);
+
+            expect(elements['mashroom-portal-modal-overlay-title'].innerHTML).toBe(`<span>${escaped}</span>`);
+        });
+
+        it('escapes the App infos', () => {
+            const service: any = new MashroomPortalAppServiceImpl(mockRestService, mockResourceManager, mockImportManager);
+            const infoElement = createElement();
+            (global as any).document = {createElement: () => infoElement};
+            jest.spyOn(service, 'loadedPortalApps', 'get').mockReturnValue([{pluginName: evil, version: evil, portalAppWrapperElement: createElement()}]);
+            jest.spyOn(service, 'getAppStats').mockReturnValue(null);
+            jest.spyOn(service, '_fixAppInfoOverlaps').mockReturnValue(undefined);
+
+            service.showAppInfos();
+
+            expect(infoElement.innerHTML).toContain(`<div class="portal-app-name">${escaped}</div>`);
+            expect(infoElement.innerHTML).toContain(`v${escaped}`);
+        });
+    });
+
 });

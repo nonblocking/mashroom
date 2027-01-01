@@ -1,7 +1,8 @@
 
 import {randomUUID} from 'node:crypto';
-import {findPortalAppInstanceOnPage} from '../utils/model-utils';
-import {getPortalAppResourceKey, isAdmin} from '../utils/security-utils';
+import {findPortalAppInstanceOnPage, isPageOnSite} from '../utils/model-utils';
+import {getPortalAppResourceKey, getUser, isAdmin, isAppPermitted, isPagePermitted, isSitePathPermitted} from '../utils/security-utils';
+import {getSitePath} from '../utils/path-utils';
 import {createRandomAppInstanceId} from '../utils/id-utils';
 
 import type {Request, Response} from 'express';
@@ -245,7 +246,26 @@ export default class PortalPageController {
         try {
             const portalService: MashroomPortalService = req.pluginContext.services.portal!.service;
 
+            const sitePath = getSitePath(req);
             const pageId = req.params.pageId as string;
+
+            if (!await isSitePathPermitted(req, sitePath)) {
+                logger.error(`User '${getUser(req)?.username ?? 'anonymous'}' is not allowed to access site: ${sitePath}`);
+                res.sendStatus(403);
+                return;
+            }
+            // Otherwise the site permission could be bypassed by using the path of another site
+            if (!await isPageOnSite(req, sitePath, pageId)) {
+                logger.warn(`Page ${pageId} not found on site: ${sitePath}`);
+                res.sendStatus(404);
+                return;
+            }
+            if (!await isPagePermitted(req, pageId)) {
+                logger.error(`User '${getUser(req)?.username ?? 'anonymous'}' is not allowed to access page: ${pageId}`);
+                res.sendStatus(403);
+                return;
+            }
+
             const page = await portalService.getPage(pageId);
             if (!page) {
                 logger.warn(`Page with id ${pageId} not found`);
@@ -257,12 +277,16 @@ export default class PortalPageController {
             if (page.portalApps) {
                 for (const areaId in page.portalApps) {
                     const apps = page.portalApps[areaId];
-                    apps.forEach((a, idx) => instances.push({
-                        pluginName: a.pluginName,
-                        instanceId: a.instanceId,
-                        areaId,
-                        position: idx,
-                    }));
+                    for (const [position, {pluginName, instanceId}] of apps.entries()) {
+                        if (await isAppPermitted(req, pluginName, instanceId, this._getAppData(pluginName))) {
+                            instances.push({
+                                pluginName,
+                                instanceId,
+                                areaId,
+                                position,
+                            });
+                        }
+                    }
                 }
             }
 
