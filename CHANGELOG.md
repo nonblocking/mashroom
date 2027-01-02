@@ -3,31 +3,33 @@
 
 ## [unreleased]
 
- * Security: Fixed a possible remote code execution via template strings in the config of remote plugin packages.
+ * Core: Fixed a possible remote code execution via template strings in the config of remote plugin packages.
    **BREAKING CHANGE**: Only *${env.NAME}* is supported in the server and plugin configuration now, other expressions such as *${env.NAME || 'default'}*
    are no longer evaluated (an error is logged and the value stays as it is)
- * Security: Fixed a possible prototype pollution via the config of remote plugin packages.
+ * Core: Fixed a possible prototype pollution via the config of remote plugin packages.
    The keys *\_\_proto\_\_*, *constructor* and *prototype* are now ignored in the server and plugin configuration
- * Security: The client IP address is no longer taken from arbitrary HTTP headers such as *X-Client-IP*, which allowed it to bypass IP based ACL rules.
+ * Core: The client IP address is no longer taken from arbitrary HTTP headers such as *X-Client-IP*, which allowed it to bypass IP based ACL rules.
    Now only the *X-Forwarded-For* header is considered, according to the *trustProxy* server config property.
    If the server is directly accessible (without reverse proxy) set *trustProxy* to *false*, because the default is *1*
- * Security: Fixed ACL path rules that could be bypassed with encoded characters or multiple slashes, and patterns with multiple wildcards.
+ * Core: Fixed ACL path rules that could be bypassed with encoded characters or multiple slashes, and patterns with multiple wildcards.
    Requests with malformed encoding or dot segments in the path are now rejected if an ACL exists.
    Only the documented wildcards * and ** are supported in ACL paths, all other characters are now treated literally (no regular expressions)
- * Security: Fixed open redirects after login and logout (e.g. */login?redirectUrl=/\\example.com*)
- * Portal: Security: Fixed App resource URLs that allowed it to read arbitrary files on the server with encoded dot segments (e.g. *..%2f*)
- * Portal: Security: Fixed App resource URLs that allowed it to access APIs on the server of a Remote App and to bypass *restrictToRoles* of the proxies.
+ * Core: Fixed open redirects after login and logout (e.g. */login?redirectUrl=/\\example.com*)
+ * Portal: Fixed App resource URLs that allowed it to read arbitrary files on the server with encoded dot segments (e.g. *..%2f*)
+ * Portal: Theme resource requests with dot segments in the path are now explicitly rejected and logged,
+   and error responses for theme resources (e.g. missing files) are now logged and no longer contain a *Cache-Control* header that allows caching
+ * Portal: Fixed App resource URLs that allowed it to access APIs on the server of a Remote App and to bypass *restrictToRoles* of the proxies.
    Proxy targets that don't contain any resources of the App are no longer accessible via resource URL, even if the path has a file extension
- * Portal: Security: The HTTP and WebSocket proxy now reject paths with dot segments, which allowed it to leave the path of the *targetUri*
- * Portal: Security: Fixed a possible script injection (XSS) via user data, App config and data from enhancement plugins
- * Portal: Security: Server-side rendered Apps with caching policy *same-config* that embed other Apps are now cached per user,
+ * Portal: The HTTP and WebSocket proxy now reject paths with dot segments, which allowed it to leave the path of the *targetUri*
+ * Portal: Fixed a possible script injection (XSS) via user data, App config and data from enhancement plugins
+ * Portal: Server-side rendered Apps with caching policy *same-config* that embed other Apps are now cached per user,
    previously the user data and permissions of the embedded Apps were shared between users. Also, role changes are now considered immediately
- * Portal: Security: Added missing permission checks when fetching the page tree, the App instances of a page and the list of known Apps
- * Portal: Security: Apps and their config can no longer be requested via a site the page is not part of, which allowed it to bypass the site permission
- * Portal: Security: The client log endpoint now checks the site permission, escapes line breaks and other control characters,
+ * Portal: Added missing permission checks when fetching the page tree, the App instances of a page and the list of known Apps
+ * Portal: Apps and their config can no longer be requested via a site the page is not part of, which allowed it to bypass the site permission
+ * Portal: The client log endpoint now checks the site permission, escapes line breaks and other control characters,
    and logs at most 100 messages per request with at most 10000 characters each
- * Portal: Security: Page metadata, App names and titles are now HTML escaped in the default templates and the client. HTML in titles (e.g. of modal Apps) is no longer supported
- * I18N: Security: The cookie *mashroom_preferred_lang* is now ignored if the language is not in the list of *availableLanguages*
+ * Portal: Page metadata, App names and titles are now HTML escaped in the default templates and the client. HTML in titles (e.g. of modal Apps) is no longer supported
+ * I18N: The cookie *mashroom_preferred_lang* is now ignored if the language is not in the list of *availableLanguages*
  * Security: A new session is now created during login to prevent session fixation attacks
  * Basic Wrapper Security Provider: Fixed passwords with colons and non-ASCII characters
  * LDAP Security Provider: The username is now always spelled like in the directory, regardless of the case the user entered.

@@ -1,4 +1,5 @@
 
+import {containsDotSegments} from '../utils/path-utils';
 import {isAdmin} from '../utils/security-utils';
 
 import type {Request, Response} from 'express';
@@ -20,6 +21,12 @@ export default class PortalThemeController {
             const resourcePathSegments = req.params.resourcePath as unknown as Array<string>;
             const resourcePath = resourcePathSegments.join('/');
 
+            if (containsDotSegments(resourcePath)) {
+                logger.error('Rejecting theme resource request with dot segments in the path:', resourcePath);
+                res.sendStatus(404);
+                return;
+            }
+
             const theme = this._getPortalTheme(themeName);
             if (!theme) {
                 logger.warn(`Theme not found: ${themeName}`);
@@ -34,17 +41,25 @@ export default class PortalThemeController {
                 cacheControlService.addCacheControlHeader('SHARED', req, res);
             }
 
-            try {
-                res.sendFile(resourceFile, {
-                    dotfiles: 'allow',
-                });
-            } catch (err) {
-                logger.error(`Cannot load theme resource: ${resourceFile}`, err);
-                if (cacheControlService) {
-                    cacheControlService.removeCacheControlHeader(res);
+            // Errors are only passed to the callback, sendFile() doesn't throw if the file can't be sent
+            res.sendFile(resourceFile, {
+                dotfiles: 'allow',
+            }, (err: any) => {
+                if (!err) {
+                    return;
                 }
-                res.sendStatus(500);
-            }
+                if (err.code === 'ECONNABORTED') {
+                    logger.debug(`Request aborted by client: ${resourceFile}`);
+                    return;
+                }
+                logger.error(`Cannot load theme resource: ${resourceFile}`, err);
+                if (!res.headersSent) {
+                    if (cacheControlService) {
+                        cacheControlService.removeCacheControlHeader(res);
+                    }
+                    res.sendStatus(err.code === 'EISDIR' ? 404 : err.status ?? 500);
+                }
+            });
 
         } catch (e: any) {
             logger.error(e);
